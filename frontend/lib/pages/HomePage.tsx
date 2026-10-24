@@ -23,7 +23,7 @@ export function HomePage() {
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
       style: 'mapbox://styles/mapbox/dark-v11', // Dark style for Palantir look
-      center: [-122.4194, 37.7749], // San Francisco
+      center: [-73.9857, 40.7484], // Midtown Manhattan, NYC
       zoom: 16, // EVEN CLOSER - street level
       pitch: 75, // More dramatic 3D angle
       bearing: -17,

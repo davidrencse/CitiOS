@@ -9,7 +9,7 @@ import os
 from . import llm as genai
 from pathlib import Path
 from dotenv import load_dotenv
-from .document_manager import upload_documents_to_gemini, set_parsed_context, get_documents_dir
+from .document_manager import upload_documents_to_gemini, set_parsed_context, get_documents_dir, is_parsed
 
 load_dotenv()
 
@@ -40,6 +40,12 @@ def parse_documents():
 
     for uploaded_file in uploaded_files:
         file_name = Path(uploaded_file.name).name
+
+        if is_parsed(uploaded_file.name):
+            print(f"✓ Already parsed (unchanged): {file_name}")
+            results.append(f"Document: {file_name} (already parsed)")
+            continue
+
         print(f"📄 Processing: {file_name}")
 
         try:

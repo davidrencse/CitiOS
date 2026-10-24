@@ -12,8 +12,8 @@ interface MapViewProps {
 
 export function MapView({ city, layers, simulationData }: MapViewProps) {
   const [viewport, setViewport] = useState({
-    longitude: -122.4194,
-    latitude: 37.7749,
+    longitude: -73.9857, // Midtown Manhattan, NYC
+    latitude: 40.7484,
     zoom: 12,
   });
 

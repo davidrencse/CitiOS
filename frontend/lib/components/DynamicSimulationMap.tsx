@@ -48,7 +48,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
       map.current = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/dark-v11',  // DARK - Full control over buildings!
-        center: [-122.3985, 37.7915],
+        center: [-73.9857, 40.7484], // Midtown Manhattan, NYC
         zoom: 14.6,
         pitch: 20,
         bearing: 0,
@@ -154,7 +154,14 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
     });
 
     return () => {
-      constructionMarkers.forEach(m => m.remove());
+      if (demolitionIntervalRef.current) {
+        clearInterval(demolitionIntervalRef.current);
+        demolitionIntervalRef.current = null;
+      }
+      constructionMarkers.current.forEach(m => m.remove());
+      constructionMarkers.current = [];
+      policyMakerMarker.current?.remove();
+      policyMakerMarker.current = null;
       if (map.current) {
         map.current.remove();
         map.current = null;
@@ -202,16 +209,23 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
       });
     }
 
-    // Remove existing backend layers if they exist
+    // Remove existing backend layers (including sublayers) if they exist,
+    // otherwise re-adding sources/layers below fails silently
+    const SUBLAYER_SUFFIXES = ['-glow', '-label', '-outline', ''];
+    const removeBackendLayer = (m: mapboxgl.Map, layerId: string) => {
+      SUBLAYER_SUFFIXES.forEach(suffix => {
+        const id = `backend-${layerId}${suffix}`;
+        if (m.getLayer(id)) {
+          m.removeLayer(id);
+        }
+      });
+      if (m.getSource(`backend-${layerId}`)) {
+        m.removeSource(`backend-${layerId}`);
+      }
+    };
+
     const layerIds = Object.keys(mapVisualization.layers);
-    layerIds.forEach(layerId => {
-      if (map.current!.getLayer(`backend-${layerId}`)) {
-        map.current!.removeLayer(`backend-${layerId}`);
-      }
-      if (map.current!.getSource(`backend-${layerId}`)) {
-        map.current!.removeSource(`backend-${layerId}`);
-      }
-    });
+    layerIds.forEach(layerId => removeBackendLayer(map.current!, layerId));
 
     // Add all layers from backend
     Object.entries(mapVisualization.layers).forEach(([layerId, layerData]: [string, any]) => {
@@ -628,24 +642,14 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
       });
     });
 
-    // Update popup size on zoom (using CSS classes, so just update max-width)
-    map.current?.on('zoom', () => {
-      const activePopup = document.querySelector('.mapboxgl-popup') as HTMLElement;
-      if (activePopup) {
-        const currentZoom = map.current?.getZoom() || 13;
-        const baseSize = 280;
-        const zoomFactor = Math.max(0.7, Math.min(1.1, currentZoom / 13));
-        const dynamicSize = Math.round(baseSize * zoomFactor);
-        activePopup.style.maxWidth = `${dynamicSize}px`;
-      }
-    });
-
     // ADD CLICK HANDLERS FOR POPUPS with explanations and citations
+    // (tracked so the cleanup below can unregister them)
+    const layerListeners: { layerId: string; click: any; enter: any; leave: any }[] = [];
     Object.keys(mapVisualization.layers).forEach(layerId => {
       const mapLayerId = `backend-${layerId}`;
 
       // Add click handler for this layer
-      map.current!.on('click', mapLayerId, (e: any) => {
+      const onLayerClick = (e: any) => {
         if (!e.features || e.features.length === 0) return;
 
         const feature = e.features[0];
@@ -752,21 +756,40 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
           .setLngLat(e.lngLat)
           .setHTML(popupHTML)
           .addTo(map.current!);
-      });
+      };
 
       // Change cursor on hover
-      map.current!.on('mouseenter', mapLayerId, () => {
+      const onLayerEnter = () => {
         if (map.current) {
           map.current.getCanvas().style.cursor = 'pointer';
         }
-      });
+      };
 
-      map.current!.on('mouseleave', mapLayerId, () => {
+      const onLayerLeave = () => {
         if (map.current) {
           map.current.getCanvas().style.cursor = '';
         }
-      });
+      };
+
+      map.current!.on('click', mapLayerId, onLayerClick);
+      map.current!.on('mouseenter', mapLayerId, onLayerEnter);
+      map.current!.on('mouseleave', mapLayerId, onLayerLeave);
+      layerListeners.push({ layerId: mapLayerId, click: onLayerClick, enter: onLayerEnter, leave: onLayerLeave });
     });
+
+    // Cleanup: without this, markers, handlers and layers pile up on every
+    // visualization update and panning gets slower over time
+    return () => {
+      clickableMarkers.forEach(m => m.remove());
+      const m = map.current;
+      if (!m) return;
+      layerListeners.forEach(({ layerId, click, enter, leave }) => {
+        m.off('click', layerId, click);
+        m.off('mouseenter', layerId, enter);
+        m.off('mouseleave', layerId, leave);
+      });
+      layerIds.forEach(layerId => removeBackendLayer(m, layerId));
+    };
   }, [mapVisualization, mapLoaded]);
 
   // Feed policy features to the three.js beacon layer
@@ -782,8 +805,8 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
     const center = map.current.getCenter();
 
     // Remove old markers
-    constructionMarkers.forEach(m => m.remove());
-    setConstructionMarkers([]);
+    constructionMarkers.current.forEach(m => m.remove());
+    constructionMarkers.current = [];
 
     // Parse policy actions from messages
     const policyActions = messages
@@ -826,7 +849,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
         setTimeout(() => marker.togglePopup(), 3000 + i * 200);
       }
 
-      setConstructionMarkers(newMarkers);
+      constructionMarkers.current.push(...newMarkers);
     }
 
     // 2. SHOW DEMOLITION SITES (if housing decreased)
@@ -858,7 +881,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
         newMarkers.push(marker);
       }
 
-      setConstructionMarkers(prev => [...prev, ...newMarkers]);
+      constructionMarkers.current.push(...newMarkers);
     }
 
     // 3. ADD NEW ROAD CONSTRUCTION
@@ -953,7 +976,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
         setTimeout(() => marker.togglePopup(), 4000 + i * 500);
       });
 
-      setConstructionMarkers(prev => [...prev, ...markers]);
+      constructionMarkers.current.push(...markers);
     }
 
   }, [simulationData, mapLoaded, simulationId]);
@@ -1009,12 +1032,14 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
 
     const center = map.current.getCenter();
     
-    // Remove existing heatmap layers
-    ['heatmap-outer', 'heatmap-middle', 'heatmap-inner', 'heatmap-core', 'policy-maker-zone'].forEach(id => {
+    // Remove existing heatmap layers (ids must match the ones added below)
+    ['heatmap-0', 'heatmap-1', 'heatmap-2', 'heatmap-3', 'heatmap-filled'].forEach(id => {
       if (map.current?.getLayer(id)) {
         map.current?.removeLayer(id);
       }
     });
+    policyMakerMarker.current?.remove();
+    policyMakerMarker.current = null;
 
     if (map.current?.getSource('heatmap-source')) {
       map.current?.removeSource('heatmap-source');
@@ -1136,11 +1161,9 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
         </div>
       `;
 
-      const makerMarker = new mapboxgl.Marker(makerEl)
+      policyMakerMarker.current = new mapboxgl.Marker(makerEl)
         .setLngLat([center.lng, center.lat + 0.01])
         .addTo(map.current!);
-
-      setConstructionMarkers(prev => [...prev, makerMarker]);
     }
 
   }, [simulationData, mapLoaded, showHeatmap, heatmapStyle]);
@@ -1148,7 +1171,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
   // Trigger demolition when chat command received
   useEffect(() => {
     if (simulationData?.triggerDemolition) {
-      demolishSalesforceTower();
+      demolishLandmarkTower();
     }
   }, [simulationData?.triggerDemolition]);
 
@@ -1181,16 +1204,16 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
     setTimeout(() => marker.remove(), 3000);
   };
 
-  // DEMOLISH SALESFORCE TOWER - Slow disappear animation
-  const demolishSalesforceTower = () => {
+  // DEMOLISH EMPIRE STATE BUILDING - Slow disappear animation
+  const demolishLandmarkTower = () => {
     if (!map.current) return;
 
-    // Salesforce Tower coordinates
-    const salesforceCoords: [number, number] = [-122.3970, 37.7897];
+    // Empire State Building coordinates
+    const landmarkCoords: [number, number] = [-73.9857, 40.7484];
 
-    // Fly to Salesforce Tower
+    // Fly to the Empire State Building
     map.current.flyTo({
-      center: salesforceCoords,
+      center: landmarkCoords,
       zoom: 18,
       pitch: 70,
       bearing: 45,
@@ -1205,7 +1228,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
 
     const popup = new mapboxgl.Popup({ offset: 25 }).setHTML(`
       <div class="p-4 bg-black/95 rounded-xl border border-red-500/50">
-        <h4 class="font-bold text-red-400 text-lg mb-2">Salesforce Tower</h4>
+        <h4 class="font-bold text-red-400 text-lg mb-2">Empire State Building</h4>
         <p class="text-white/90 text-sm mb-2">Demolition in progress...</p>
         <div class="h-2 bg-black/60 rounded-full overflow-hidden">
           <div id="demo-progress" class="h-full bg-zinc-900 transition-all duration-500" style="width: 0%"></div>
@@ -1215,7 +1238,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
     `);
 
     const demolitionMarker = new mapboxgl.Marker(demolitionEl)
-      .setLngLat(salesforceCoords)
+      .setLngLat(landmarkCoords)
       .setPopup(popup)
       .addTo(map.current!);
 
@@ -1248,7 +1271,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
           <div class="w-40 h-40 bg-red-500 rounded-full opacity-75 animate-ping"></div>
         `;
         const explosionMarker = new mapboxgl.Marker(explosionEl)
-          .setLngLat(salesforceCoords)
+          .setLngLat(landmarkCoords)
           .addTo(map.current!);
         
         setTimeout(() => {
@@ -1260,13 +1283,13 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
             map.current.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', 0.8);
           }
           
-          alert('Salesforce Tower demolished! Building removed from simulation.');
+          alert('Empire State Building demolished! Building removed from simulation.');
         }, 2000);
       }
 
       // ACTUALLY UPDATE BUILDING LAYER OPACITY IN REAL-TIME
       if (map.current?.getLayer('3d-buildings')) {
-        // Reduce opacity of ALL buildings (makes Salesforce Tower disappear)
+        // Reduce opacity of ALL buildings (makes Empire State Building disappear)
         map.current.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', opacity * 0.8);
         
         // Also reduce height to make it "sink"
@@ -1323,7 +1346,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
             <Circle className="w-3.5 h-3.5" /> {heatmapStyle === 'concentric' ? 'Rings' : 'Gradient'}
           </button>
         )}
-        <button onClick={demolishSalesforceTower} title="Scripted demo: remove Salesforce Tower" className={`inline-flex items-center gap-2 h-9 px-3 rounded-md border text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 bg-neutral-950/85 border-red-900 text-red-300 hover:bg-red-950 hover:border-red-700`}>
+        <button onClick={demolishLandmarkTower} title="Scripted demo: remove Empire State Building" className={`inline-flex items-center gap-2 h-9 px-3 rounded-md border text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 bg-neutral-950/85 border-red-900 text-red-300 hover:bg-red-950 hover:border-red-700`}>
           <Hammer className="w-3.5 h-3.5" /> Demolish
         </button>
       </div>

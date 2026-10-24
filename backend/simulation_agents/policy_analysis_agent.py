@@ -10,6 +10,7 @@ from typing import Dict, Any, Generator
 from . import llm as genai
 from dotenv import load_dotenv
 from .document_manager import upload_documents_to_gemini, get_parsed_context
+from .data_cache import get_cached_policy_analysis, cache_policy_analysis
 
 load_dotenv()
 
@@ -107,6 +108,12 @@ def analyze_policy_document_sync(file_name: str = None) -> Dict[str, Any]:
         Dictionary with structured analysis data
     """
     try:
+        # Serve from cache when analyzing the default document set
+        if not file_name:
+            cached = get_cached_policy_analysis()
+            if cached:
+                return cached
+
         # Get uploaded files
         uploaded_files = upload_documents_to_gemini()
 
@@ -154,7 +161,8 @@ def analyze_policy_document_sync(file_name: str = None) -> Dict[str, Any]:
             "housing_affordability": "Expected housing impact",
             "economic": "Expected economic impact"
           }},
-          "map_highlights": ["What to show on map"]
+          "map_highlights": ["What to show on map"],
+          "executive_summary": "3-5 sentence executive summary: what changes, where, when, and the expected impact"
         }}
 
         RULES:
@@ -168,23 +176,20 @@ def analyze_policy_document_sync(file_name: str = None) -> Dict[str, Any]:
 
         response = model.generate_content([target_file, prompt])
         analysis_data = json.loads(response.text)
+        summary = analysis_data.get("executive_summary") or analysis_data.get("policy_intent", "")
 
-        # Also get a markdown summary for display
-        summary_model = genai.GenerativeModel("models/gemini-3.5-flash-lite")
-        summary_prompt = """
-        Provide a 3-5 sentence executive summary of this policy document.
-        Focus on: What changes? Where? When? Expected impact?
-        """
-
-        summary_response = summary_model.generate_content([target_file, summary_prompt])
-
-        return {
+        result = {
             "status": "success",
             "file_name": target_file.name,
             "analysis": analysis_data,
-            "summary": summary_response.text.strip(),
+            "summary": summary,
             "structured_data": analysis_data  # For frontend to use directly
         }
+
+        if not file_name:
+            cache_policy_analysis(result)
+
+        return result
 
     except Exception as e:
         return {

@@ -4,12 +4,14 @@ Collects: Population, Housing Units, Traffic Flow, GDP Growth
 """
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, Any, Generator
 from . import llm as genai
 from dotenv import load_dotenv
 import requests
 import json
 from .thoughts_stream_agent import emit_thought, AgentType, ThoughtType
+from .data_cache import get_cached_city_data, cache_city_data
 
 # Load environment variables
 load_dotenv()
@@ -49,7 +51,7 @@ def search_parallel(query: str, max_results: int = 10) -> Dict[str, Any]:
     }
 
     try:
-        response = requests.post(PARALLEL_API_URL, json=payload, headers=headers)
+        response = requests.post(PARALLEL_API_URL, json=payload, headers=headers, timeout=30)
         response.raise_for_status()
         data = response.json()
 
@@ -90,16 +92,13 @@ def extract_city_from_parsed_context(document_context: str) -> str:
         City name as string
     """
     # Simple extraction - parser already did the hard work
-    # Just look for city name in the parsed context
-    lines = document_context.split('\n')
-    for line in lines:
-        if 'city' in line.lower() or 'francisco' in line.lower() or 'diego' in line.lower():
-            # Common city names
-            cities = ['San Francisco', 'San Diego', 'Los Angeles', 'New York', 'Chicago',
-                     'Houston', 'Phoenix', 'Philadelphia', 'San Antonio', 'Dallas']
-            for city in cities:
-                if city.lower() in line.lower():
-                    return city
+    # Just look for a known city name anywhere in the parsed context
+    cities = ['New York City', 'New York', 'San Francisco', 'San Diego', 'Los Angeles',
+              'Chicago', 'Houston', 'Phoenix', 'Philadelphia', 'San Antonio', 'Dallas']
+    lowered = document_context.lower()
+    for city in cities:
+        if city.lower() in lowered:
+            return city
 
     # Fallback: use Gemini but only if absolutely needed
     model = genai.GenerativeModel("models/gemini-3.5-flash-lite")
@@ -137,16 +136,21 @@ def collect_city_data(city: str) -> Dict[str, Any]:
         "gdp_growth": f"{city} GDP growth rate economic growth 2024 2025"
     }
 
-    # Collect data for each metric
+    # Run all metric searches concurrently - they are independent network calls
+    with ThreadPoolExecutor(max_workers=len(queries)) as pool:
+        futures = {}
+        for metric, query in queries.items():
+            print(f"  → Searching: {metric}...")
+            emit_thought(
+                AgentType.CITY_DATA,
+                ThoughtType.ACTION,
+                f"Searching for {metric.replace('_', ' ')} in {city}...",
+                {"city": city, "metric": metric}
+            )
+            futures[metric] = pool.submit(search_parallel, query, 10)
+
     for metric, query in queries.items():
-        print(f"  → Searching: {metric}...")
-        emit_thought(
-            AgentType.CITY_DATA,
-            ThoughtType.ACTION,
-            f"Searching for {metric.replace('_', ' ')} in {city}...",
-            {"city": city, "metric": metric}
-        )
-        result = search_parallel(query, max_results=10)
+        result = futures[metric].result()
 
         if "error" not in result and result.get("results"):
             # Store raw results
@@ -527,22 +531,29 @@ def collect_city_data_sync(city: str = None, document_context: str = None) -> Di
                 "report": None
             }
 
+        # Serve from cache when possible (24h TTL)
+        cached = get_cached_city_data(city)
+        if cached:
+            return cached
+
         # Step 2: Collect data
         raw_data = collect_city_data(city)
 
-        # Step 3: Extract simple numbers using LLM (more reliable than regex)
-        simple_numbers = extract_numbers_with_llm(raw_data)
+        # Steps 3+4 are independent LLM calls - run them concurrently
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            numbers_future = pool.submit(extract_numbers_with_llm, raw_data)
+            report_future = pool.submit(synthesize_city_data, raw_data)
 
-        # Step 4: Synthesize report
-        report = synthesize_city_data(raw_data)
-
-        return {
+        result = {
             "status": "success",
             "city": city,
-            "report": report,
-            "numbers": simple_numbers,  # Simple numbers for frontend - NO PARSING NEEDED
+            "report": report_future.result(),
+            "numbers": numbers_future.result(),  # Simple numbers for frontend - NO PARSING NEEDED
             "raw_data": raw_data
         }
+
+        cache_city_data(city, result)
+        return result
 
     except Exception as e:
         return {

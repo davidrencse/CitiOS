@@ -25,6 +25,7 @@ from tools import mapbox_mcp
 # Import agent infrastructure
 from .document_manager import get_parsed_context, upload_documents_to_gemini
 from .thoughts_stream_agent import emit_thought, AgentType, ThoughtType
+from .data_cache import get_cached_map_visualization, cache_map_visualization
 
 load_dotenv()
 genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
@@ -157,8 +158,8 @@ def extract_geographic_data_from_policy(policy_analysis: Dict[str, Any], city: s
 
     Returns:
         {
-            "locations": ["Mission District", "SOMA", ...],
-            "target_city": "San Francisco",
+            "locations": ["Harlem", "East New York", ...],
+            "target_city": "New York City",
             "affected_areas": [...],
             "coordinates_needed": True/False
         }
@@ -176,7 +177,7 @@ def extract_geographic_data_from_policy(policy_analysis: Dict[str, Any], city: s
 
         # Target city
         # Key may exist with a null value, so fall back explicitly
-        target_city = policy_analysis.get("target_city") or city or "San Francisco"
+        target_city = policy_analysis.get("target_city") or city or "New York City"
 
         # Add target city to locations if specific areas not mentioned
         if not locations:
@@ -197,9 +198,10 @@ def extract_geographic_data_from_policy(policy_analysis: Dict[str, Any], city: s
 
     except Exception as e:
         print(f"L Error extracting geographic data: {e}")
+        fallback_city = city or "New York City"
         return {
-            "locations": ["San Francisco"],
-            "target_city": "San Francisco",
+            "locations": [fallback_city],
+            "target_city": fallback_city,
             "affected_areas": [],
             "coordinates_needed": True
         }
