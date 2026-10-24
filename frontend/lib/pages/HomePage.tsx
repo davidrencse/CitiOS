@@ -6,7 +6,7 @@ import { MapPin, Zap, Play } from 'lucide-react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
-const MAPBOX_TOKEN = '';
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 
 export function HomePage() {
   const mapContainer = useRef<HTMLDivElement>(null);
