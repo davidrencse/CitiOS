@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "parallel-search": {
+      "url": "https://search-mcp.parallel.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${PARALLEL_API_KEY}"
+      }
+    }
+  }
+}
