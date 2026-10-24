@@ -132,7 +132,7 @@ export function DataSources() {
           <ul className="space-y-2 text-blue-800 text-sm">
             <li className="flex items-start gap-2">
               <span className="text-blue-600">1.</span>
-              <span>Run a simulation for a real city (e.g., San Francisco, New York)</span>
+              <span>Run a simulation for a real city (e.g., New York City)</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-blue-600">2.</span>

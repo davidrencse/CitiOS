@@ -19,7 +19,7 @@ export default function UnifiedApp() {
   const [showAddAgentModal, setShowAddAgentModal] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [selectedProject, setSelectedProject] = useState<string>('');
-  const [city, setCity] = useState('San Francisco, CA');
+  const [city, setCity] = useState('New York, NY');
   const [runningSimulation, setRunningSimulation] = useState<string | null>(null);
   const [simulationResults, setSimulationResults] = useState<any>(null);
   const [chatMapCommands, setChatMapCommands] = useState<any[]>([]);
@@ -124,7 +124,7 @@ export default function UnifiedApp() {
         break;
       
       case 'demolish-specific':
-        // Demolish specific building (Salesforce Tower)
+        // Demolish specific building (Empire State Building)
         instantUpdate.metrics.changes.demolition = {
           percentage: -100,
           description: `Demolishing ${command.target}`
@@ -205,18 +205,18 @@ export default function UnifiedApp() {
           publicTransitUsage: { percentage: 22.1, description: 'Major increase in transit ridership' }
         }
       },
-      policyMaker: 'San Francisco City Council',
+      policyMaker: 'New York City Council',
       source: 'Affordable Housing Initiative 2025',
       detailedBreakdown: {
         specificLocations: [
-          'Mission District @ 16th St BART',
-          'SOMA @ 3rd & King',
-          'Treasure Island',
-          'Tenderloin',
+          'East Harlem @ 125th St Station',
+          'Hudson Yards @ 34th & 10th',
+          'Roosevelt Island',
+          'South Bronx',
           'Financial District'
         ],
-        affectedRoads: ['16th Street', 'King Street', '3rd Street', 'Bay Bridge'],
-        bottlenecks: ['King St @ 4th St intersection', 'Bay Bridge westbound']
+        affectedRoads: ['125th Street', '34th Street', '10th Avenue', 'Queensboro Bridge'],
+        bottlenecks: ['34th St @ 8th Ave intersection', 'Queensboro Bridge westbound']
       }
     };
 

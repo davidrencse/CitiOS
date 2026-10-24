@@ -30,12 +30,12 @@ export interface YearlyMetrics {
   occupied: number;
   
   // Redevelopment
-  bayviewAcres: number;
-  bayviewUnits: number;
-  potreroAcres: number;
-  potreroUnits: number;
-  somaAcres: number;
-  somaUnits: number;
+  eastNewYorkAcres: number;
+  eastNewYorkUnits: number;
+  lowerEastSideAcres: number;
+  lowerEastSideUnits: number;
+  hudsonYardsAcres: number;
+  hudsonYardsUnits: number;
   
   // Transportation
   commuteTimeChange: number; // percentage change
@@ -125,12 +125,12 @@ export const generateMockMetrics = (): YearlyMetrics[] => {
       occupied: Math.floor(prevCumulative + yearlyUnits),
       
       // Redevelopment
-      bayviewAcres: Math.floor(20 + progress * 50),
-      bayviewUnits: Math.floor(500 + progress * 3000),
-      potreroAcres: Math.floor(15 + progress * 40),
-      potreroUnits: Math.floor(400 + progress * 2500),
-      somaAcres: Math.floor(25 + progress * 60),
-      somaUnits: Math.floor(600 + progress * 3500),
+      eastNewYorkAcres: Math.floor(20 + progress * 50),
+      eastNewYorkUnits: Math.floor(500 + progress * 3000),
+      lowerEastSideAcres: Math.floor(15 + progress * 40),
+      lowerEastSideUnits: Math.floor(400 + progress * 2500),
+      hudsonYardsAcres: Math.floor(25 + progress * 60),
+      hudsonYardsUnits: Math.floor(600 + progress * 3500),
       
       // Transportation
       commuteTimeChange: -progress * 15, // target: -15%
@@ -238,9 +238,9 @@ export interface MapPin {
 }
 
 export const mockMapPins: MapPin[] = [
-  { id: '1', lat: 37.7749, lng: -122.4194, status: 'occupied', units: 150, name: 'Mission Bay Housing' },
-  { id: '2', lat: 37.7849, lng: -122.4094, status: 'under-construction', units: 200, name: 'SoMa Towers' },
-  { id: '3', lat: 37.7649, lng: -122.4294, status: 'approved', units: 120, name: 'Potrero Development' },
-  { id: '4', lat: 37.7549, lng: -122.4394, status: 'planned', units: 180, name: 'Bayview Commons' },
-  { id: '5', lat: 37.7949, lng: -122.4294, status: 'occupied', units: 90, name: 'Tenderloin Affordable' },
+  { id: '1', lat: 40.7540, lng: -74.0020, status: 'occupied', units: 150, name: 'Hudson Yards Housing' },
+  { id: '2', lat: 40.7616, lng: -73.9930, status: 'under-construction', units: 200, name: 'Midtown West Towers' },
+  { id: '3', lat: 40.7150, lng: -73.9843, status: 'approved', units: 120, name: 'Lower East Side Development' },
+  { id: '4', lat: 40.7957, lng: -73.9389, status: 'planned', units: 180, name: 'East Harlem Commons' },
+  { id: '5', lat: 40.8089, lng: -73.9229, status: 'occupied', units: 90, name: 'Mott Haven Affordable' },
 ];

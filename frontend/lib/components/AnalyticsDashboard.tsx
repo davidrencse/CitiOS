@@ -332,9 +332,9 @@ export function AnalyticsDashboard() {
                   <XAxis dataKey="year" stroke="#a1a1aa" tick={{fontSize: 10}} />
                   <YAxis stroke="#a1a1aa" tick={{fontSize: 10}} />
                   <Tooltip contentStyle={{ backgroundColor: '#18181b', fontSize: 10 }} />
-                  <Area type="monotone" dataKey="bayviewUnits" stackId="1" stroke="#d4d4d8" fill="#d4d4d8" fillOpacity={0.6} name="Bayview" />
-                  <Area type="monotone" dataKey="potreroUnits" stackId="1" stroke="#a1a1aa" fill="#a1a1aa" fillOpacity={0.6} name="Potrero" />
-                  <Area type="monotone" dataKey="somaUnits" stackId="1" stroke="#71717a" fill="#71717a" fillOpacity={0.6} name="SoMa" />
+                  <Area type="monotone" dataKey="eastNewYorkUnits" stackId="1" stroke="#d4d4d8" fill="#d4d4d8" fillOpacity={0.6} name="East New York" />
+                  <Area type="monotone" dataKey="lowerEastSideUnits" stackId="1" stroke="#a1a1aa" fill="#a1a1aa" fillOpacity={0.6} name="Lower East Side" />
+                  <Area type="monotone" dataKey="hudsonYardsUnits" stackId="1" stroke="#71717a" fill="#71717a" fillOpacity={0.6} name="Hudson Yards" />
                 </AreaChart>
               </ResponsiveContainer>
             </section>

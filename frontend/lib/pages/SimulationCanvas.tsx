@@ -15,7 +15,7 @@ export function SimulationCanvas() {
   const simulationId = params?.simulationId as string;
   const projectId = searchParams?.get('projectId');
 
-  const [city, setCity] = useState('San Francisco, CA');
+  const [city, setCity] = useState('New York, NY');
   const [selectedPolicyDoc, setSelectedPolicyDoc] = useState('');
   const [timeHorizon, setTimeHorizon] = useState(10);
   const [analysisDepth, setAnalysisDepth] = useState<'basic' | 'detailed' | 'comprehensive'>('detailed');

@@ -198,8 +198,18 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
 
     console.log(' Rendering backend map layers:', Object.keys(mapVisualization.layers));
 
-    // Fly to map center
-    if (mapVisualization.center) {
+    // Frame every location when the policy is spread across the city; keep the
+    // close 3D settle when it sits in one neighborhood
+    const bbox = mapVisualization.bbox;
+    const spread = Array.isArray(bbox) && bbox.length === 4 ? Math.max(bbox[2] - bbox[0], bbox[3] - bbox[1]) : 0;
+    if (spread > 0.08) {
+      map.current.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], {
+        padding: 60,
+        pitch: 45,
+        bearing: -17.6,
+        duration: 2000,
+      });
+    } else if (mapVisualization.center) {
       map.current.flyTo({
         center: mapVisualization.center,
         zoom: Math.max(mapVisualization.zoom || 15, 14.8),

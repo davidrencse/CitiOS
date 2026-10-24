@@ -82,7 +82,7 @@ export const AGENCY_DIVISIONS = [
 ] as const;
 
 export const REDEVELOPMENT_AREAS = [
-  'Bayview',
-  'Potrero',
-  'SoMa',
+  'East New York',
+  'Lower East Side',
+  'Hudson Yards',
 ] as const;

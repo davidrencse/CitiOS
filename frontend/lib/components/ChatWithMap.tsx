@@ -17,7 +17,7 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      content: "I can help you explore policy impacts! Try asking:\n\n• \"Show me traffic on King Street\"\n• \"Add 500 housing units in Mission District\"\n• \"Demolish Salesforce Tower\"\n• \"What happens if we remove parking on 16th St?\"\n• \"Highlight the Tenderloin area\""
+      content: "I can help you explore policy impacts! Try asking:\n\n• \"Show me traffic on 34th Street\"\n• \"Add 500 housing units in East Harlem\"\n• \"Demolish Empire State Building\"\n• \"What happens if we remove parking on 125th St?\"\n• \"Highlight the South Bronx area\""
     }
   ]);
   const [input, setInput] = useState('');
@@ -124,14 +124,14 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
 
   // Helper functions to extract info from natural language
   const extractStreetName = (text: string): string | null => {
-    const streets = ['16th street', 'king street', '3rd street', 'market street', 'valencia', 'mission', 'bay bridge'];
+    const streets = ['125th street', '34th street', '10th avenue', 'broadway', 'third avenue', 'lexington', 'queensboro bridge'];
     const lower = text.toLowerCase();
     const found = streets.find(s => lower.includes(s));
     return found ? found.split(' ').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : null;
   };
 
   const extractLocation = (text: string): string | null => {
-    const locations = ['mission district', 'soma', 'tenderloin', 'financial district', 'treasure island', 'castro', 'haight'];
+    const locations = ['east harlem', 'hudson yards', 'south bronx', 'financial district', 'roosevelt island', 'chelsea', 'east village'];
     const lower = text.toLowerCase();
     const found = locations.find(l => lower.includes(l));
     return found ? found.split(' ').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : null;

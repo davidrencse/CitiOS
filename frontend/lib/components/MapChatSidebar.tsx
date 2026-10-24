@@ -15,7 +15,7 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      content: "I can modify the map in real-time!\n\nTry commands like:\n\nBUILD:\n• \"Build a 50-story tower at Salesforce Plaza\"\n• \"Add 300 housing units at 16th & Mission\"\n• \"Construct apartment building on Market St\"\n\nDESTROY:\n• \"Demolish Salesforce Tower\"\n• \"Remove the building at coordinates -122.39, 37.78\"\n• \"Destroy all buildings in Financial District\"\n\nVISUALIZE:\n• \"Show traffic congestion on Bay Bridge\"\n• \"Highlight Mission District\"\n• \"Show me a heatmap of housing density\"\n\nANALYZE:\n• \"What's the impact of removing parking on Valencia?\"\n• \"How would 1000 new units affect traffic?\""
+      content: "I can modify the map in real-time!\n\nTry commands like:\n\nBUILD:\n• \"Build a 50-story tower at Bryant Park\"\n• \"Add 300 housing units at 125th & Lexington\"\n• \"Construct apartment building on Broadway\"\n\nDESTROY:\n• \"Demolish Empire State Building\"\n• \"Remove the building at coordinates -73.99, 40.75\"\n• \"Destroy all buildings in Financial District\"\n\nVISUALIZE:\n• \"Show traffic congestion on Queensboro Bridge\"\n• \"Highlight East Harlem\"\n• \"Show me a heatmap of housing density\"\n\nANALYZE:\n• \"What's the impact of removing parking on Third Avenue?\"\n• \"How would 1000 new units affect traffic?\""
     }
   ]);
   const [input, setInput] = useState('');
@@ -32,9 +32,10 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
 
   const parseCommand = async (userInput: string) => {
     const lower = userInput.toLowerCase();
+    const lowerWithoutLandmark = lower.replace(/empire state building/g, '');
     
     // BUILD commands
-    if (lower.includes('build') || lower.includes('construct') || lower.includes('add') && (lower.includes('building') || lower.includes('tower') || lower.includes('units'))) {
+    if (lowerWithoutLandmark.includes('build') || lower.includes('construct') || lower.includes('add') && (lower.includes('building') || lower.includes('tower') || lower.includes('units'))) {
       const height = extractNumber(userInput) || 50;
       const location = extractLocation(userInput) || extractStreet(userInput) || 'center';
       
@@ -49,18 +50,18 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
     
     // DESTROY specific buildings
     if (lower.includes('demolish') || lower.includes('destroy') || lower.includes('remove')) {
-      if (lower.includes('salesforce')) {
+      if (lower.includes('empire state')) {
         return {
           type: 'demolish-specific',
-          target: 'Salesforce Tower',
-          coordinates: [-122.3970, 37.7897],
-          response: `DEMOLISHING SALESFORCE TOWER!\n\nDemolition Process:\n• 61 stories will collapse\n• 1.4 million sq ft removed\n• 6,000 workers displaced\n• 10-second demolition sequence\n\nWatch the tower SINK and FADE away!`
+          target: 'Empire State Building',
+          coordinates: [-73.9857, 40.7484],
+          response: `DEMOLISHING EMPIRE STATE BUILDING!\n\nDemolition Process:\n• 102 stories will collapse\n• 2.2 million sq ft removed\n• ~20,000 workers displaced\n• 10-second demolition sequence\n\nWatch the tower SINK and FADE away!`
         };
       } else if (lower.includes('financial district') || lower.includes('downtown')) {
         return {
           type: 'demolish-area',
           area: 'Financial District',
-          coordinates: [-122.3965, 37.7893],
+          coordinates: [-74.0111, 40.7069],
           response: `MASS DEMOLITION: Financial District!\n\nWARNING: Large-scale demolition:\n• ~50 buildings targeted\n• Downtown core cleared\n• Major economic impact\n• Clearance for redevelopment\n\nWatch the entire district collapse!`
         };
       } else {
@@ -79,7 +80,7 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
       return {
         type: 'analyze-traffic',
         street: street,
-        response: `TRAFFIC ANALYSIS: ${street}\n\nCurrent Conditions:\n• Congestion Level: 45% (Moderate)\n• Average Speed: 18 mph\n• Peak bottleneck: 4th St intersection\n• Suggested: Add transit lane\n\nHighlighting roads with traffic overlay...`
+        response: `TRAFFIC ANALYSIS: ${street}\n\nCurrent Conditions:\n• Congestion Level: 45% (Moderate)\n• Average Speed: 18 mph\n• Peak bottleneck: 8th Ave intersection\n• Suggested: Add transit lane\n\nHighlighting roads with traffic overlay...`
       };
     }
     
@@ -105,7 +106,7 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
     // DEFAULT - Generic analysis
     return {
       type: 'analyze',
-      response: `I can help with that!\n\nI understand you want to explore: "${userInput}"\n\nI can:\nBuild new structures\nDemolish buildings  \nAnalyze traffic\nHighlight areas\nShow heatmaps\n\nTry being more specific with:\n• Locations (Mission, SOMA, etc)\n• Actions (build, demolish, show)\n• Numbers (500 units, 40 stories)`
+      response: `I can help with that!\n\nI understand you want to explore: "${userInput}"\n\nI can:\nBuild new structures\nDemolish buildings  \nAnalyze traffic\nHighlight areas\nShow heatmaps\n\nTry being more specific with:\n• Locations (East Harlem, Hudson Yards, etc)\n• Actions (build, demolish, show)\n• Numbers (500 units, 40 stories)`
     };
   };
 
@@ -116,11 +117,11 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
 
   const extractLocation = (text: string): string | null => {
     const locations = [
-      'mission district', 'mission', 'soma', 'south of market',
-      'tenderloin', 'financial district', 'downtown', 
-      'castro', 'haight', 'richmond', 'sunset',
-      'treasure island', 'bayview', 'potrero hill',
-      'north beach', 'chinatown', 'nob hill'
+      'east harlem', 'harlem', 'hudson yards', 'midtown',
+      'south bronx', 'financial district', 'downtown', 
+      'chelsea', 'east village', 'upper west side', 'upper east side',
+      'roosevelt island', 'east new york', 'lower east side',
+      'little italy', 'chinatown', 'tribeca'
     ];
     const lower = text.toLowerCase();
     const found = locations.find(l => lower.includes(l));
@@ -129,9 +130,9 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
 
   const extractStreet = (text: string): string | null => {
     const streets = [
-      'market street', 'market', 'mission street', 'valencia',
-      '16th street', '16th', 'king street', '3rd street',
-      'bay bridge', 'golden gate', 'lombard', 'broadway'
+      'broadway', 'lexington avenue', 'lexington', 'third avenue',
+      '125th street', '125th', '34th street', '10th avenue',
+      'queensboro bridge', 'brooklyn bridge', 'fifth avenue'
     ];
     const lower = text.toLowerCase();
     const found = streets.find(s => lower.includes(s));
@@ -188,14 +189,14 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
             {/* Quick Actions */}
             <div className="flex gap-2 mt-4">
               <button
-                onClick={() => setInput('Build a 60-story tower in Mission District')}
+                onClick={() => setInput('Build a 60-story tower in East Harlem')}
                 className="flex-1 px-3 py-2 bg-green-500/20 hover:bg-green-500/30 border border-green-500/30 rounded-lg text-green-300 text-xs font-bold transition flex items-center justify-center gap-1"
               >
                 <Plus className="w-3 h-3" />
                 Build
               </button>
               <button
-                onClick={() => setInput('Demolish Salesforce Tower')}
+                onClick={() => setInput('Demolish Empire State Building')}
                 className="flex-1 px-3 py-2 bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 rounded-lg text-red-300 text-xs font-bold transition flex items-center justify-center gap-1"
               >
                 <Trash2 className="w-3 h-3" />

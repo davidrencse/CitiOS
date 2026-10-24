@@ -17,7 +17,7 @@ export default function UnifiedDashboard() {
   const [activePanel, setActivePanel] = useState<string | null>(null);
   const [selectedProject, setSelectedProject] = useState<string>('');
   const [selectedLayers, setSelectedLayers] = useState(['buildings', 'traffic']);
-  const [city, setCity] = useState('San Francisco, CA');
+  const [city, setCity] = useState('New York, NY');
   const [simulationRunning, setSimulationRunning] = useState(false);
   
   // Modals
@@ -292,7 +292,7 @@ export default function UnifiedDashboard() {
                       key={project.id}
                       onClick={() => {
                         setSelectedProject(project.id);
-                        setCity(project.city || 'San Francisco, CA');
+                        setCity(project.city || 'New York, NY');
                         setActivePanel(null);
                       }}
                       className="p-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl cursor-pointer transition"

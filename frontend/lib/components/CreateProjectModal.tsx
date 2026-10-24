@@ -84,7 +84,7 @@ export function CreateProjectModal({ onClose, onSuccess }: CreateProjectModalPro
               value={city}
               onChange={(e) => setCity(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-              placeholder="e.g., San Francisco, CA"
+              placeholder="e.g., New York, NY"
             />
           </div>
 
@@ -97,7 +97,7 @@ export function CreateProjectModal({ onClose, onSuccess }: CreateProjectModalPro
               value={region}
               onChange={(e) => setRegion(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-              placeholder="e.g., Bay Area"
+              placeholder="e.g., Tri-State Area"
             />
           </div>
 

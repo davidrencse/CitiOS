@@ -127,12 +127,12 @@ export function transformPolicyMetricsToYearly(
       occupied: Math.floor(prevCumulative + yearlyUnits),
       
       // Redevelopment (based on affected_areas if available)
-      bayviewAcres: Math.floor(20 + progress * 50),
-      bayviewUnits: Math.floor(500 + progress * 3000),
-      potreroAcres: Math.floor(15 + progress * 40),
-      potreroUnits: Math.floor(400 + progress * 2500),
-      somaAcres: Math.floor(25 + progress * 60),
-      somaUnits: Math.floor(600 + progress * 3500),
+      eastNewYorkAcres: Math.floor(20 + progress * 50),
+      eastNewYorkUnits: Math.floor(500 + progress * 3000),
+      lowerEastSideAcres: Math.floor(15 + progress * 40),
+      lowerEastSideUnits: Math.floor(400 + progress * 2500),
+      hudsonYardsAcres: Math.floor(25 + progress * 60),
+      hudsonYardsUnits: Math.floor(600 + progress * 3500),
       
       // Transportation
       commuteTimeChange: -progress * POLICY_TARGETS.COMMUTE_TIME_REDUCTION,
