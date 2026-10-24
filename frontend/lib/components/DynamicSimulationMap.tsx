@@ -24,7 +24,8 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const [constructionMarkers, setConstructionMarkers] = useState<mapboxgl.Marker[]>([]);
+  const constructionMarkers = useRef<mapboxgl.Marker[]>([]);
+  const policyMakerMarker = useRef<mapboxgl.Marker | null>(null);
   const [publicSentiment, setPublicSentiment] = useState<any[]>([]);
   const [internalIs3D, setInternalIs3D] = useState(true);
   const is3D = externalIs3D !== undefined ? externalIs3D : internalIs3D;
@@ -47,8 +48,8 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
       map.current = new mapboxgl.Map({
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/dark-v11',  // DARK - Full control over buildings!
-        center: [-122.4194, 37.7749],
-        zoom: 13.4,
+        center: [-122.3985, 37.7915],
+        zoom: 14.6,
         pitch: 20,
         bearing: 0,
         antialias: true,
@@ -67,6 +68,16 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
 
     map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
     map.current.addControl(new mapboxgl.FullscreenControl(), 'top-right');
+
+    // Keep any open popup's width in step with zoom (registered once)
+    map.current.on('zoom', () => {
+      const activePopup = document.querySelector('.mapboxgl-popup') as HTMLElement;
+      if (activePopup) {
+        const currentZoom = map.current?.getZoom() || 13;
+        const zoomFactor = Math.max(0.7, Math.min(1.1, currentZoom / 13));
+        activePopup.style.maxWidth = `${Math.round(280 * zoomFactor)}px`;
+      }
+    });
 
     map.current.on('load', () => {
       console.log('Mapbox map loaded successfully');
@@ -94,15 +105,15 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
         'source-layer': 'building',
         'filter': ['==', 'extrude', 'true'],
         'type': 'fill-extrusion',
-        'minzoom': 14,
+        'minzoom': 13,
         'paint': {
           // Taller buildings lighter: reads skyline depth in monochrome
           'fill-extrusion-color': [
             'interpolate', ['linear'], ['get', 'height'],
-            0, '#2a2a2d',
-            60, '#55555a',
-            150, '#8a8a90',
-            300, '#c8c8cc'
+            0, '#3f3f46',
+            40, '#71717a',
+            120, '#a1a1aa',
+            250, '#e4e4e7'
           ],
           'fill-extrusion-ambient-occlusion-intensity': 0.4,
           'fill-extrusion-ambient-occlusion-radius': 4,
@@ -110,16 +121,16 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
             'interpolate',
             ['linear'],
             ['zoom'],
-            15, 0,
-            15.05,
+            13, 0,
+            14.2,
             ['get', 'height']
           ],
           'fill-extrusion-base': [
             'interpolate',
             ['linear'],
             ['zoom'],
-            15, 0,
-            15.05,
+            13, 0,
+            14.2,
             ['get', 'min_height']
           ],
           'fill-extrusion-opacity': 0.92,
@@ -178,13 +189,13 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
   useEffect(() => {
     if (!map.current || !mapLoaded || !mapVisualization?.layers) return;
 
-    console.log('🗺️  Rendering backend map layers:', Object.keys(mapVisualization.layers));
+    console.log(' Rendering backend map layers:', Object.keys(mapVisualization.layers));
 
     // Fly to map center
     if (mapVisualization.center) {
       map.current.flyTo({
         center: mapVisualization.center,
-        zoom: mapVisualization.zoom || 13,
+        zoom: Math.max(mapVisualization.zoom || 15, 14.8),
         pitch: 70,
         bearing: -17.6,
         duration: 2000,
@@ -205,7 +216,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
     // Add all layers from backend
     Object.entries(mapVisualization.layers).forEach(([layerId, layerData]: [string, any]) => {
       if (!layerData || !layerData.features) {
-        console.warn(`⚠️  Skipping layer ${layerId}: no features`);
+        console.warn(` Skipping layer ${layerId}: no features`);
         return;
       }
 
@@ -408,10 +419,10 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
         }
       }
 
-      console.log(`✓ Added layer: ${layerId} (${layerData.features.length} features)`);
+      console.log(`Added layer: ${layerId} (${layerData.features.length} features)`);
     });
 
-    console.log(`✅ Rendered ${Object.keys(mapVisualization.layers).length} layers on map`);
+    console.log(`Rendered ${Object.keys(mapVisualization.layers).length} layers on map`);
 
     // CREATE CLICKABLE CIRCLES FOR EACH ZONE/MARKER (instead of auto-popups)
     const clickableMarkers: mapboxgl.Marker[] = [];
@@ -569,8 +580,8 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
                 `;
               };
               
-              return (storedProps.explanation ? createCollapsibleSection('explanation', 'EXPLANATION', '📝', storedProps.explanation, 'explanation') : '') +
-                     (storedProps.citation ? createCollapsibleSection('citation', 'POLICY DOCUMENT CITATION', '📚', storedProps.citation, 'citation') : '');
+              return (storedProps.explanation ? createCollapsibleSection('explanation', 'EXPLANATION', '', storedProps.explanation, 'explanation') : '') +
+                     (storedProps.citation ? createCollapsibleSection('citation', 'POLICY DOCUMENT CITATION', '', storedProps.citation, 'citation') : '');
             })()}
             ${storedProps.timeline ? `
               <div class="futuristic-popup-section timeline">
@@ -585,7 +596,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
             ${storedProps.units ? `
               <div class="futuristic-popup-section units">
                 <div class="futuristic-popup-label units">
-                  <span>🏗️</span> HOUSING UNITS
+                  <span></span> HOUSING UNITS
                 </div>
                 <div class="futuristic-popup-text" style="font-size: 20px; font-weight: 800; color: #10b981; letter-spacing: -0.5px;">
                   ${storedProps.units}
@@ -700,8 +711,8 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
           <h3 class="futuristic-popup-title">
             ${props.label || props.location || 'Policy Indicator'}
           </h3>
-          ${props.explanation ? createCollapsibleSection('explanation', 'EXPLANATION', '📝', props.explanation, 'explanation') : ''}
-          ${props.citation ? createCollapsibleSection('citation', 'POLICY DOCUMENT CITATION', '📚', props.citation, 'citation') : ''}
+          ${props.explanation ? createCollapsibleSection('explanation', 'EXPLANATION', '', props.explanation, 'explanation') : ''}
+          ${props.citation ? createCollapsibleSection('citation', 'POLICY DOCUMENT CITATION', '', props.citation, 'citation') : ''}
           ${props.timeline ? `
             <div class="futuristic-popup-section timeline">
               <div class="futuristic-popup-label timeline">
@@ -715,7 +726,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
           ${props.units ? `
             <div class="futuristic-popup-section units">
               <div class="futuristic-popup-label units">
-                <span>🏗️</span> HOUSING UNITS
+                <span></span> HOUSING UNITS
               </div>
               <div class="futuristic-popup-text" style="font-size: 20px; font-weight: 800; color: #10b981; letter-spacing: -0.5px;">
                 ${props.units}
@@ -792,19 +803,14 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
 
         const el = document.createElement('div');
         el.innerHTML = `
-          <div class="relative group cursor-pointer">
-            <div class="absolute -inset-2 bg-green-500 rounded-full blur-xl opacity-60 animate-pulse"></div>
-            <div class="relative w-12 h-12 bg-gradient-to-br from-green-400 to-emerald-500 rounded-xl flex items-center justify-center shadow-2xl text-2xl animate-bounce">
-              🏗️
-            </div>
-          </div>
+          <div class="h-3 w-3 rounded-full border-2 border-zinc-950 bg-zinc-100 shadow-[0_0_0_4px_rgba(244,244,245,0.2)]"></div>
         `;
 
         const popup = new mapboxgl.Popup({ offset: 25, closeButton: false }).setHTML(`
           <div class="p-3 bg-black/90 rounded-lg border border-green-500/50">
             <h4 class="font-bold text-green-400 mb-1">New Housing Development</h4>
             <p class="text-white/80 text-sm">Affordable housing complex</p>
-            <p class="text-green-300 text-xs mt-1">📊 +${Math.floor(Math.random() * 200 + 50)} units</p>
+            <p class="text-green-300 text-xs mt-1">+${Math.floor(Math.random() * 200 + 50)} units</p>
           </div>
         `);
 
@@ -834,12 +840,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
 
         const el = document.createElement('div');
         el.innerHTML = `
-          <div class="relative">
-            <div class="absolute -inset-2 bg-red-500 rounded-full blur-xl opacity-60 animate-pulse"></div>
-            <div class="relative w-12 h-12 bg-gradient-to-br from-red-400 to-orange-500 rounded-xl flex items-center justify-center shadow-2xl text-2xl">
-              💥
-            </div>
-          </div>
+          <div class="h-3 w-3 rounded-full border-2 border-zinc-950 bg-red-400 shadow-[0_0_0_4px_rgba(248,113,113,0.25)]"></div>
         `;
 
         const popup = new mapboxgl.Popup({ offset: 25, closeButton: false }).setHTML(`
@@ -914,13 +915,8 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
     }
 
     // 4. PUBLIC SENTIMENT MARKERS
-    const sentiments = [
-      { emoji: '😊', text: 'Love the new housing!', position: 'positive', color: 'green' },
-      { emoji: '🤔', text: 'Traffic seems better', position: 'positive', color: 'blue' },
-      { emoji: '👍', text: 'Air quality improved!', position: 'positive', color: 'green' },
-      { emoji: '😐', text: 'Rent still high...', position: 'neutral', color: 'yellow' },
-      { emoji: '🏡', text: 'Great for families!', position: 'positive', color: 'green' },
-    ];
+    // Fabricated sentiment markers removed: no source data backs them.
+    const sentiments: { emoji: string; text: string; position: string; color: string }[] = [];
 
     if (simulationData.metrics.changes) {
       const markers: mapboxgl.Marker[] = [];
@@ -932,8 +928,8 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
         const el = document.createElement('div');
         el.innerHTML = `
           <div class="relative group cursor-pointer">
-            <div class="absolute -inset-1 bg-${sentiment.color}-500 rounded-full blur-lg opacity-40"></div>
-            <div class="relative w-10 h-10 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-xl text-xl border-2 border-${sentiment.color}-400 hover:scale-125 transition-transform">
+            <div class="absolute -inset-1 bg-${sentiment.color}-500 rounded-full hidden opacity-40"></div>
+            <div class="relative w-10 h-10 bg-white/90  rounded-full flex items-center justify-center shadow-xl text-xl border-2 border-${sentiment.color}-400 hover:scale-125 transition-transform">
               ${sentiment.emoji}
             </div>
           </div>
@@ -1134,19 +1130,9 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
       
       const makerEl = document.createElement('div');
       makerEl.innerHTML = `
-        <div class="relative group">
-          <div class="absolute -inset-2 bg-purple-500 rounded-2xl blur-xl opacity-60 animate-pulse"></div>
-          <div class="relative bg-black/90 backdrop-blur-xl border-2 border-purple-400/50 rounded-2xl px-6 py-3 shadow-2xl">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center text-xl">
-                🏛️
-              </div>
-              <div>
-                <p class="text-purple-300 text-xs font-bold uppercase tracking-wide">Policy by</p>
-                <p class="text-white font-bold">${policyMaker}</p>
-              </div>
-            </div>
-          </div>
+        <div class="rounded-md border border-zinc-700 bg-zinc-950/90 px-3 py-2 shadow-lg">
+          <p class="text-[11px] text-zinc-400">Policy by</p>
+          <p class="text-[13px] font-medium text-zinc-100">${policyMaker}</p>
         </div>
       `;
 
@@ -1183,7 +1169,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
     const el = document.createElement('div');
     el.innerHTML = `
       <div class="relative animate-ping">
-        <div class="w-16 h-16 bg-cyan-500 rounded-full opacity-75"></div>
+        <div class="w-16 h-16 bg-zinc-800 rounded-full opacity-75"></div>
       </div>
     `;
 
@@ -1214,20 +1200,15 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
     // Add demolition marker
     const demolitionEl = document.createElement('div');
     demolitionEl.innerHTML = `
-      <div class="relative">
-        <div class="absolute -inset-4 bg-red-500 rounded-full blur-2xl opacity-60 animate-pulse"></div>
-        <div class="relative w-20 h-20 bg-gradient-to-br from-red-500 to-orange-500 rounded-2xl flex items-center justify-center shadow-2xl text-4xl animate-bounce">
-          💥
-        </div>
-      </div>
+      <div class="h-4 w-4 rounded-full border-2 border-zinc-950 bg-red-500 shadow-[0_0_0_6px_rgba(239,68,68,0.25)]"></div>
     `;
 
     const popup = new mapboxgl.Popup({ offset: 25 }).setHTML(`
       <div class="p-4 bg-black/95 rounded-xl border border-red-500/50">
-        <h4 class="font-bold text-red-400 text-lg mb-2">🏢 Salesforce Tower</h4>
+        <h4 class="font-bold text-red-400 text-lg mb-2">Salesforce Tower</h4>
         <p class="text-white/90 text-sm mb-2">Demolition in progress...</p>
         <div class="h-2 bg-black/60 rounded-full overflow-hidden">
-          <div id="demo-progress" class="h-full bg-gradient-to-r from-red-500 to-orange-500 transition-all duration-500" style="width: 0%"></div>
+          <div id="demo-progress" class="h-full bg-zinc-900 transition-all duration-500" style="width: 0%"></div>
         </div>
         <p class="text-red-300 text-xs mt-2">Building opacity decreasing...</p>
       </div>
@@ -1279,7 +1260,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
             map.current.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', 0.8);
           }
           
-          alert('💥 Salesforce Tower demolished! Building removed from simulation.');
+          alert('Salesforce Tower demolished! Building removed from simulation.');
         }, 2000);
       }
 

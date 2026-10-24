@@ -28,7 +28,7 @@ export const agentsService = {
   // Get all agents
   list: async (): Promise<any[]> => {
     try {
-      const response = await fetch('http://localhost:8000/agents');
+      const response = await fetch('/backend/agents');
       const data = await response.json();
       return data.agents || [];
     } catch (error) {
@@ -40,7 +40,7 @@ export const agentsService = {
   // Get single agent
   get: async (id: string): Promise<any> => {
     try {
-      const response = await fetch(`http://localhost:8000/agents/${id}`);
+      const response = await fetch(`/backend/agents/${id}`);
       const data = await response.json();
       return data.agent || null;
     } catch (error) {
@@ -52,7 +52,7 @@ export const agentsService = {
   // Create agent
   create: async (data: any): Promise<any> => {
     try {
-      const response = await fetch('http://localhost:8000/agents', {
+      const response = await fetch('/backend/agents', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: data.name, description: data.role || data.description })
@@ -74,7 +74,7 @@ export const agentsService = {
   // Delete agent
   delete: async (id: string): Promise<void> => {
     try {
-      await fetch(`http://localhost:8000/agents/${id}`, {
+      await fetch(`/backend/agents/${id}`, {
         method: 'DELETE'
       });
     } catch (error) {

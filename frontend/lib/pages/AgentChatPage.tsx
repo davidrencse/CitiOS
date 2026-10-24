@@ -43,7 +43,7 @@ export function AgentChatPage() {
       // Add welcome message
       setMessages([{
         role: 'assistant',
-        content: `👋 Hi! I'm ${agentData.name}. ${agentData.description}\n\nI have access to all the policy documents you've uploaded. How can I help you today?`
+        content: `Hi! I'm ${agentData.name}. ${agentData.description}\n\nI have access to all the policy documents you've uploaded. How can I help you today?`
       }]);
     } catch (error) {
       console.error('Error loading agent:', error);
@@ -130,7 +130,7 @@ export function AgentChatPage() {
       console.error('Chat error:', error);
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: '❌ Sorry, I encountered an error. Please try again!'
+        content: 'Sorry, I encountered an error. Please try again!'
       }]);
     } finally {
       setLoading(false);
@@ -141,7 +141,7 @@ export function AgentChatPage() {
     if (confirm('Clear all chat messages?')) {
       setMessages([{
         role: 'assistant',
-        content: `👋 Hi! I'm ${agent?.name}. ${agent?.description}\n\nI have access to all the policy documents you've uploaded. How can I help you today?`
+        content: `Hi! I'm ${agent?.name}. ${agent?.description}\n\nI have access to all the policy documents you've uploaded. How can I help you today?`
       }]);
     }
   };
@@ -161,7 +161,7 @@ export function AgentChatPage() {
   return (
     <div className="h-screen bg-black flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="flex-shrink-0 border-b border-white/10 bg-black/50 backdrop-blur-xl">
+      <div className="flex-shrink-0 border-b border-white/10 bg-black/50">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <button
@@ -196,7 +196,7 @@ export function AgentChatPage() {
               <div
                 className={`max-w-[80%] rounded-2xl px-6 py-4 ${
                   msg.role === 'user'
-                    ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white'
+                    ? 'bg-zinc-900 text-white'
                     : 'bg-white/10 text-white border border-white/20'
                 }`}
               >
@@ -208,9 +208,9 @@ export function AgentChatPage() {
             <div className="flex justify-start">
               <div className="bg-white/10 text-white border border-white/20 rounded-2xl px-6 py-4">
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 bg-white/60 rounded-full animate-bounce"></div>
-                  <div className="w-2 h-2 bg-white/60 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                  <div className="w-2 h-2 bg-white/60 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></div>
+                  <div className="w-2 h-2 bg-white/60 rounded-full "></div>
+                  <div className="w-2 h-2 bg-white/60 rounded-full " style={{ animationDelay: '0.2s' }}></div>
+                  <div className="w-2 h-2 bg-white/60 rounded-full " style={{ animationDelay: '0.4s' }}></div>
                 </div>
               </div>
             </div>
@@ -220,7 +220,7 @@ export function AgentChatPage() {
       </div>
 
       {/* Input - Fixed at bottom */}
-      <div className="flex-shrink-0 border-t border-white/10 bg-black/50 backdrop-blur-xl">
+      <div className="flex-shrink-0 border-t border-white/10 bg-black/50">
         <div className="max-w-4xl mx-auto px-6 py-4">
           <form onSubmit={handleSend} className="flex items-center gap-4">
             <input
@@ -228,13 +228,13 @@ export function AgentChatPage() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={`Message ${agent.name}...`}
-              className="flex-1 bg-white/5 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
+              className="flex-1 bg-white/5 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-zinc-700 focus:border-transparent"
               disabled={loading}
             />
             <button
               type="submit"
               disabled={!input.trim() || loading}
-              className="bg-gradient-to-r from-cyan-600 to-blue-600 text-white px-6 py-3 rounded-xl font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="bg-zinc-900 text-white px-6 py-3 rounded-xl font-medium hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               <Send className="w-4 h-4" />
               Send

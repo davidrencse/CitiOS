@@ -14,7 +14,7 @@ import os
 import json
 import time
 from typing import Dict, Any, Generator
-import google.generativeai as genai
+from . import llm as genai
 from dotenv import load_dotenv
 
 from .document_manager import get_parsed_context, get_uploaded_files

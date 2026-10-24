@@ -7,7 +7,7 @@ for dashboard display (left modal - Policy Analysis box)
 import os
 import json
 from typing import Dict, Any, Generator
-import google.generativeai as genai
+from . import llm as genai
 from dotenv import load_dotenv
 from .document_manager import upload_documents_to_gemini, get_parsed_context
 

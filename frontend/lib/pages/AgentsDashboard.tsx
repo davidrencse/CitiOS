@@ -38,43 +38,28 @@ export function AgentsDashboard() {
 
   const getAgentIcon = (type: string) => {
     switch (type) {
-      case 'SIMULATION': return '🔬';
-      case 'DEBATE': return '💬';
-      case 'AGGREGATOR': return '📄';
-      case 'SUPERVISOR': return '🎯';
-      case 'PROPAGANDA': return '📢';
-      default: return '🤖';
+      case 'SIMULATION': return '';
+      case 'DEBATE': return '';
+      case 'AGGREGATOR': return '';
+      case 'SUPERVISOR': return '';
+      case 'PROPAGANDA': return '';
+      default: return '';
     }
   };
 
   const getAgentGradient = (type: string) => {
     switch (type) {
-      case 'SIMULATION': return 'from-green-600 to-emerald-600';
-      case 'DEBATE': return 'from-orange-600 to-red-600';
-      case 'AGGREGATOR': return 'from-purple-600 to-pink-600';
-      case 'SUPERVISOR': return 'from-blue-600 to-cyan-600';
-      case 'PROPAGANDA': return 'from-pink-600 to-rose-600';
-      default: return 'from-gray-600 to-gray-700';
+      case 'SIMULATION': return ' ';
+      case 'DEBATE': return ' ';
+      case 'AGGREGATOR': return ' ';
+      case 'SUPERVISOR': return ' ';
+      case 'PROPAGANDA': return ' ';
+      default: return ' ';
     }
   };
 
   return (
-    <div className="relative min-h-screen bg-black">
-      {/* Animated Background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-purple-900/20 via-black to-blue-900/20"></div>
-      <div className="absolute inset-0">
-        {[...Array(30)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute w-1 h-1 bg-white/20 rounded-full animate-pulse"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 3}s`,
-            }}
-          />
-        ))}
-      </div>
+    <div className="relative min-h-screen bg-zinc-950 text-zinc-100">
 
       {/* Header */}
       <div className="relative z-10 px-8 py-8">
@@ -92,17 +77,16 @@ export function AgentsDashboard() {
               onClick={() => setShowAgentModal(true)}
               className="group relative"
             >
-              <div className="absolute -inset-1 bg-gradient-to-r from-cyan-600 to-blue-600 rounded-2xl blur-xl opacity-75 group-hover:opacity-100 transition"></div>
-              <div className="relative bg-gradient-to-r from-cyan-600 to-blue-600 px-8 py-4 rounded-2xl font-bold text-lg text-white flex items-center gap-3">
-                <Plus className="w-6 h-6" />
-                Create New Agent
+              <div className="inline-flex h-9 items-center gap-2 rounded-md bg-zinc-100 px-3.5 text-[13px] font-medium text-zinc-950 transition-[background-color,scale] duration-150 hover:bg-white active:scale-[0.96]">
+                <Plus className="h-3.5 w-3.5" aria-hidden />
+                New agent
               </div>
             </button>
           </div>
 
-          <div className="text-center mb-12">
-            <h1 className="text-6xl font-black text-white mb-6">AI Agents</h1>
-            <p className="text-2xl text-white/60">Create and manage intelligent policy agents</p>
+          <div className="mb-10">
+            <h1 className="text-xl font-medium text-zinc-100 mb-1">Agents</h1>
+            <p className="text-[13px] text-zinc-400">Agents you create take part in simulations. Open one to chat with it.</p>
           </div>
         </div>
       </div>
@@ -111,22 +95,18 @@ export function AgentsDashboard() {
       <div className="relative z-10 px-8 pb-12">
         <div className="max-w-7xl mx-auto">
           {agents.length === 0 ? (
-            <div className="text-center py-24">
-              <div className="w-24 h-24 bg-gradient-to-br from-purple-600 to-blue-600 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-purple-500/50">
-                <Zap className="w-12 h-12 text-white" />
-              </div>
-              <h2 className="text-3xl font-bold text-white mb-4">No Agents Yet</h2>
-              <p className="text-xl text-white/60 mb-8">
-                Create your first AI agent to get started
+            <div className="py-24 text-center">
+              <h2 className="text-base font-medium text-zinc-100 mb-1">No agents yet</h2>
+              <p className="text-[13px] text-zinc-400 mb-6">
+                Give an agent a name and a role, like “transit advocate”.
               </p>
               <button
                 onClick={() => setShowAgentModal(true)}
                 className="group relative inline-block"
               >
-                <div className="absolute -inset-1 bg-gradient-to-r from-cyan-600 to-blue-600 rounded-2xl blur-xl opacity-75 group-hover:opacity-100 transition"></div>
-                <div className="relative bg-gradient-to-r from-cyan-600 to-blue-600 px-8 py-4 rounded-2xl font-bold text-lg text-white flex items-center gap-3">
-                  <Plus className="w-6 h-6" />
-                  Create Your First Agent
+                <div className="inline-flex h-9 items-center gap-2 rounded-md bg-zinc-100 px-3.5 text-[13px] font-medium text-zinc-950 transition-[background-color,scale] duration-150 hover:bg-white active:scale-[0.96]">
+                  <Plus className="h-3.5 w-3.5" aria-hidden />
+                  Create agent
                 </div>
               </button>
             </div>
@@ -137,23 +117,10 @@ export function AgentsDashboard() {
                   key={agent.id}
                   className="group relative"
                 >
-                  <div className={`absolute -inset-1 rounded-3xl blur-xl opacity-0 group-hover:opacity-75 transition ${
-                    agent.type === 'SIMULATION' ? 'bg-gradient-to-r from-green-600 to-emerald-600' :
-                    agent.type === 'DEBATE' ? 'bg-gradient-to-r from-orange-600 to-red-600' :
-                    agent.type === 'AGGREGATOR' ? 'bg-gradient-to-r from-purple-600 to-pink-600' :
-                    agent.type === 'SUPERVISOR' ? 'bg-gradient-to-r from-blue-600 to-cyan-600' :
-                    'bg-gradient-to-r from-pink-600 to-rose-600'
-                  }`}></div>
-                  <div className="relative bg-black/60 backdrop-blur-xl border border-white/20 rounded-3xl p-8 hover:border-white/40 transition-all">
+                  <div className="relative bg-zinc-950 border border-zinc-800 rounded-lg p-6 hover:border-zinc-600 transition-colors">
                     <div className="flex items-start justify-between mb-4">
-                      <div className={`w-20 h-20 rounded-2xl flex items-center justify-center text-4xl ${
-                        agent.type === 'SIMULATION' ? 'bg-gradient-to-br from-green-500 to-emerald-500' :
-                        agent.type === 'DEBATE' ? 'bg-gradient-to-br from-orange-500 to-red-500' :
-                        agent.type === 'AGGREGATOR' ? 'bg-gradient-to-br from-purple-500 to-pink-500' :
-                        agent.type === 'SUPERVISOR' ? 'bg-gradient-to-br from-blue-500 to-cyan-500' :
-                        'bg-gradient-to-br from-pink-500 to-rose-500'
-                      }`}>
-                        {getAgentIcon(agent.type)}
+                      <div className={`w-10 h-10 rounded-md flex items-center justify-center text-sm font-medium bg-zinc-800 text-zinc-200`}>
+                        {agent.name?.[0]?.toUpperCase() || 'A'}
                       </div>
                       <span className={`px-4 py-2 text-sm font-bold rounded-full ${
                         agent.status === 'ACTIVE'
@@ -173,7 +140,7 @@ export function AgentsDashboard() {
                       </div>
                       <Link
                         href={`/agents/${agent.id}`}
-                        className="px-6 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white rounded-xl font-medium hover:opacity-90 transition"
+                        className="px-6 py-2 bg-zinc-900 text-white rounded-xl font-medium hover:opacity-90 transition"
                       >
                         Chat
                       </Link>

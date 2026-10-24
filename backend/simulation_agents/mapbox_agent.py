@@ -14,7 +14,7 @@ Key Features:
 import os
 import json
 from typing import Dict, Any, List
-import google.generativeai as genai
+from . import llm as genai
 from dotenv import load_dotenv
 
 # Import Mapbox MCP tools
@@ -151,7 +151,7 @@ def determine_relevant_indicators(policy_analysis: Dict[str, Any]) -> Dict[str, 
         }
 
 
-def extract_geographic_data_from_policy(policy_analysis: Dict[str, Any]) -> Dict[str, Any]:
+def extract_geographic_data_from_policy(policy_analysis: Dict[str, Any], city: str = None) -> Dict[str, Any]:
     """
     Extract and structure geographic data from policy analysis.
 
@@ -175,14 +175,18 @@ def extract_geographic_data_from_policy(policy_analysis: Dict[str, Any]) -> Dict
             locations.extend(policy_analysis["map_highlights"])
 
         # Target city
-        target_city = policy_analysis.get("target_city", "San Francisco")
+        # Key may exist with a null value, so fall back explicitly
+        target_city = policy_analysis.get("target_city") or city or "San Francisco"
 
         # Add target city to locations if specific areas not mentioned
         if not locations:
             locations.append(target_city)
 
-        # Remove duplicates
-        locations = list(set(locations))
+        # Qualify vague names ("Downtown") with the city so geocoding stays local
+        locations = [
+            loc if target_city.lower() in loc.lower() else f"{loc}, {target_city}"
+            for loc in dict.fromkeys(locations)
+        ]
 
         return {
             "locations": locations,
@@ -546,7 +550,7 @@ def generate_all_map_layers(
     return layers
 
 
-def generate_map_visualization(policy_data: Dict[str, Any] = None) -> Dict[str, Any]:
+def generate_map_visualization(policy_data: Dict[str, Any] = None, city: str = None) -> Dict[str, Any]:
     """
     Main entry point: Generate complete map visualization from policy data.
 
@@ -606,12 +610,22 @@ def generate_map_visualization(policy_data: Dict[str, Any] = None) -> Dict[str, 
 
         # 2. Extract geographic data
         print("\n🌍 Extracting geographic data...")
-        geo_data = extract_geographic_data_from_policy(policy_data)
+        geo_data = extract_geographic_data_from_policy(policy_data, city)
         print(f" Found {len(geo_data['locations'])} locations: {geo_data['locations']}")
 
         # 3. Geocode all locations
         print("\n= Geocoding locations...")
         geocoded_locations = mapbox_mcp.geocode_multiple_locations(geo_data["locations"])
+
+        # Drop matches that landed far from the target city (~50 km)
+        city_geo = mapbox_mcp.geocode_location(geo_data["target_city"])
+        if city_geo:
+            cx, cy = city_geo["coordinates"]
+            nearby = {
+                name: loc for name, loc in geocoded_locations.items()
+                if abs(loc["coordinates"][0] - cx) < 0.5 and abs(loc["coordinates"][1] - cy) < 0.5
+            }
+            geocoded_locations = nearby or {geo_data["target_city"]: city_geo}
 
         if not geocoded_locations:
             return {

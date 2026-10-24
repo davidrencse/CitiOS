@@ -17,7 +17,7 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      content: "👋 I can help you explore policy impacts! Try asking:\n\n• \"Show me traffic on King Street\"\n• \"Add 500 housing units in Mission District\"\n• \"Demolish Salesforce Tower\"\n• \"What happens if we remove parking on 16th St?\"\n• \"Highlight the Tenderloin area\""
+      content: "I can help you explore policy impacts! Try asking:\n\n• \"Show me traffic on King Street\"\n• \"Add 500 housing units in Mission District\"\n• \"Demolish Salesforce Tower\"\n• \"What happens if we remove parking on 16th St?\"\n• \"Highlight the Tenderloin area\""
     }
   ]);
   const [input, setInput] = useState('');
@@ -34,22 +34,22 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
   }, [messages]);
 
   const handleSend = async () => {
-    console.log('🚀 handleSend called, input:', input, 'loading:', loading);
+    console.log('handleSend called, input:', input, 'loading:', loading);
 
     if (!input.trim() || loading) {
-      console.log('❌ Blocked: input empty or loading');
+      console.log('Blocked: input empty or loading');
       return;
     }
 
     const userMessage = input.trim();
-    console.log('📤 Sending message:', userMessage);
+    console.log('Sending message:', userMessage);
 
     setInput('');
     setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
     setLoading(true);
 
     try {
-      console.log('🔄 Fetching /api?endpoint=chat...');
+      console.log('Fetching /api?endpoint=chat...');
       // Call the chat API with streaming
       const response = await fetch('/api?endpoint=chat', {
         method: 'POST',
@@ -62,10 +62,10 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
         }),
       });
 
-      console.log('✅ Response received:', response.status, response.ok);
+      console.log('Response received:', response.status, response.ok);
 
       if (!response.ok) {
-        console.error('❌ Response not OK:', response.status, response.statusText);
+        console.error('Response not OK:', response.status, response.statusText);
         throw new Error('Chat request failed');
       }
 
@@ -115,7 +115,7 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
       console.error('Chat error:', error);
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: '❌ Sorry, I encountered an error. Please try again!'
+        content: 'Sorry, I encountered an error. Please try again!'
       }]);
     } finally {
       setLoading(false);
@@ -172,7 +172,7 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
             className="fixed right-8 bottom-8 z-50 w-[450px] h-[600px]"
           >
             <div className="relative h-full">
-              <div className="relative h-full bg-black/95 backdrop-blur-3xl border-2 border-white/30 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
+              <div className="relative h-full bg-black/95 border-2 border-white/30 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
                 
                 {/* Header */}
                 <div className="px-6 py-4 bg-white/[0.04] border-b border-white/20 flex items-center justify-between">
@@ -207,7 +207,7 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
                         {msg.mapAction && (
                           <div className="mt-2 pt-2 border-t border-white/20">
                             <p className="text-xs text-white/60">
-                              ✅ Map updated: {msg.mapAction.type}
+                              Map updated: {msg.mapAction.type}
                             </p>
                           </div>
                         )}
@@ -218,9 +218,9 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
                     <div className="flex justify-start">
                       <div className="bg-white/10 border border-white/20 rounded-2xl px-4 py-3">
                         <div className="flex gap-2">
-                          <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce"></div>
-                          <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                          <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                          <div className="w-2 h-2 bg-neutral-400 rounded-full "></div>
+                          <div className="w-2 h-2 bg-neutral-400 rounded-full " style={{ animationDelay: '0.1s' }}></div>
+                          <div className="w-2 h-2 bg-zinc-800 rounded-full " style={{ animationDelay: '0.2s' }}></div>
                         </div>
                       </div>
                     </div>

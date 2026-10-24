@@ -21,7 +21,7 @@ Key Insight: Parser → Context → Simulation (with Chat) → Debate → Aggreg
 
 from typing import TypedDict, Literal, Generator
 from langgraph.graph import StateGraph, END
-from langchain_google_genai import ChatGoogleGenerativeAI
+from . import llm as genai
 from langchain.schema import HumanMessage
 import os
 from dotenv import load_dotenv
@@ -44,11 +44,7 @@ from .thoughts_stream_agent import (
 load_dotenv()
 
 # Initialize LLM for supervisor
-llm = ChatGoogleGenerativeAI(
-    model="gemini-3.5-flash-lite",
-    google_api_key=os.getenv("GOOGLE_API_KEY"),
-    temperature=0.3
-)
+llm = genai.GenerativeModel(generation_config={"temperature": 0.3})
 
 
 class AgentState(TypedDict):
@@ -147,8 +143,8 @@ Available agents:
 
 Respond with ONLY the agent name, nothing else."""
 
-        response = llm.invoke([HumanMessage(content=prompt)])
-        next_agent = response.content.strip().lower()
+        response = llm.generate_content(prompt)
+        next_agent = response.text.strip().lower()
         print(f"🎯 Intent analysis result: {next_agent}")
 
     state["next_agent"] = next_agent
@@ -477,7 +473,8 @@ def mapbox_agent_node(state: AgentState) -> AgentState:
     policy_data = state.get("metadata", {}).get("policy_data", None)
 
     # Generate map visualization
-    result = generate_map_visualization(policy_data=policy_data)
+    city = state.get("metadata", {}).get("city")
+    result = generate_map_visualization(policy_data=policy_data, city=city)
 
     state["response"] = result
     state["messages"].append(f"Mapbox: Generated {result.get('metadata', {}).get('indicators_generated', 0)} map layers")

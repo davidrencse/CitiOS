@@ -94,19 +94,19 @@ export function DetailedAnalysisConsole({ simulationData, onZoomTo }: DetailedAn
   return (
     <div className="absolute bottom-8 right-8 z-30 w-[600px] max-h-[80vh] overflow-hidden">
       <div className="relative">
-        <div className="absolute -inset-1 bg-gradient-to-r from-cyan-600 via-blue-600 to-purple-600 rounded-3xl blur-xl opacity-75"></div>
-        <div className="relative bg-black/95 backdrop-blur-3xl border-2 border-white/30 rounded-3xl overflow-hidden shadow-2xl">
+        <div className="absolute -inset-1 bg-zinc-900 rounded-3xl hidden opacity-75"></div>
+        <div className="relative bg-black/95 border-2 border-white/30 rounded-3xl overflow-hidden shadow-2xl">
           
           {/* Header */}
           <div 
-            className="px-6 py-4 bg-gradient-to-r from-cyan-600/20 to-purple-600/20 border-b border-white/20 cursor-pointer hover:bg-white/5 transition"
+            className="px-6 py-4 bg-zinc-900 border-b border-white/20 cursor-pointer hover:bg-white/5 transition"
             onClick={() => setExpanded(!expanded)}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-3 h-3 bg-cyan-400 rounded-full animate-pulse"></div>
+                <div className="w-3 h-3 bg-zinc-800 rounded-full animate-pulse"></div>
                 <h3 className="text-white font-bold text-lg uppercase tracking-wide">
-                  📊 Detailed Impact Analysis
+                  Detailed Impact Analysis
                 </h3>
               </div>
               <button className="text-white/60 hover:text-white transition">
@@ -142,12 +142,12 @@ export function DetailedAnalysisConsole({ simulationData, onZoomTo }: DetailedAn
                   <div 
                     key={i}
                     className={`group cursor-pointer transition-all ${
-                      selectedAction === i ? 'ring-2 ring-cyan-400' : ''
+                      selectedAction === i ? 'ring-2 ring-zinc-700' : ''
                     }`}
                     onClick={() => setSelectedAction(selectedAction === i ? null : i)}
                   >
                     <div className="relative">
-                      <div className="absolute -inset-0.5 bg-gradient-to-r from-cyan-600 to-purple-600 rounded-xl opacity-0 group-hover:opacity-30 blur transition"></div>
+                      <div className="absolute -inset-0.5 bg-zinc-900 rounded-xl opacity-0 group-hover:opacity-30 blur transition"></div>
                       <div className="relative bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl p-4 transition">
                         
                         {/* Header */}
@@ -164,9 +164,9 @@ export function DetailedAnalysisConsole({ simulationData, onZoomTo }: DetailedAn
                               e.stopPropagation();
                               onZoomTo({ ...item.coordinates, label: item.location });
                             }}
-                            className="px-3 py-1 bg-cyan-500/20 hover:bg-cyan-500/40 border border-cyan-400/30 rounded-lg text-cyan-300 text-xs font-bold transition"
+                            className="px-3 py-1 bg-zinc-800 hover:bg-zinc-800 border border-zinc-700 rounded-lg text-zinc-300 text-xs font-bold transition"
                           >
-                            🎯 ZOOM
+                            ZOOM
                           </button>
                         </div>
 
@@ -179,8 +179,8 @@ export function DetailedAnalysisConsole({ simulationData, onZoomTo }: DetailedAn
                         </div>
 
                         {/* Why */}
-                        <div className="mb-3 p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
-                          <p className="text-blue-200 text-xs font-semibold">💡 WHY:</p>
+                        <div className="mb-3 p-3 bg-zinc-800 border border-zinc-700 rounded-lg">
+                          <p className="text-zinc-300 text-xs font-semibold">WHY:</p>
                           <p className="text-white/90 text-sm mt-1">{item.why}</p>
                         </div>
 
@@ -190,7 +190,7 @@ export function DetailedAnalysisConsole({ simulationData, onZoomTo }: DetailedAn
                             
                             {/* Affected Items */}
                             <div className="bg-black/40 rounded-lg p-3 border border-white/10">
-                              <p className="text-white font-bold text-xs mb-2 uppercase tracking-wide">📍 Specific Impacts:</p>
+                              <p className="text-white font-bold text-xs mb-2 uppercase tracking-wide">Specific Impacts:</p>
                               {item.affected.map((a, j) => (
                                 <div key={j} className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
                                   <div className="flex items-center gap-2">
@@ -217,8 +217,8 @@ export function DetailedAnalysisConsole({ simulationData, onZoomTo }: DetailedAn
                             </div>
 
                             {/* Public Reaction */}
-                            <div className="bg-purple-500/10 border border-neutral-700 rounded-lg p-3">
-                              <p className="text-neutral-300 text-xs font-bold mb-1">💬 PUBLIC REACTION:</p>
+                            <div className="bg-zinc-800 border border-neutral-700 rounded-lg p-3">
+                              <p className="text-neutral-300 text-xs font-bold mb-1">PUBLIC REACTION:</p>
                               <p className="text-white/90 text-sm">{item.publicReaction}</p>
                             </div>
 
@@ -231,9 +231,9 @@ export function DetailedAnalysisConsole({ simulationData, onZoomTo }: DetailedAn
               </div>
 
               {/* Footer */}
-              <div className="p-4 bg-gradient-to-r from-cyan-600/10 to-purple-600/10 border-t border-white/10">
+              <div className="p-4 bg-zinc-900 border-t border-white/10">
                 <p className="text-center text-white/60 text-xs">
-                  💡 Click any policy action to see details • Click 🎯 ZOOM to view location
+                  Click any policy action to see details • Click ZOOM to view location
                 </p>
               </div>
             </div>
