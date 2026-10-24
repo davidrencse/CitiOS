@@ -475,6 +475,34 @@ def get_policy_metrics():
         }
 
 
+# ==================== CONSENSUS API ====================
+
+class ConsensusRoundRequest(BaseModel):
+    issue: str
+    city: str = ""
+
+
+@app.post("/consensus/rounds")
+def start_consensus_round(request: ConsensusRoundRequest):
+    """Start a consensus round. Returns immediately; poll the round for progress."""
+    from simulation_agents.consensus_agent import start_round
+
+    if not request.issue.strip():
+        raise HTTPException(status_code=400, detail="Describe the civic issue first")
+    return {"status": "success", "round": start_round(request.issue, request.city)}
+
+
+@app.get("/consensus/rounds/{round_id}")
+def get_consensus_round(round_id: str):
+    """Current state of a round: preferences, alternatives, survey progress and scores."""
+    from simulation_agents.consensus_agent import get_round
+
+    round_data = get_round(round_id)
+    if not round_data:
+        raise HTTPException(status_code=404, detail="Consensus round not found")
+    return {"status": "success", "round": round_data}
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
