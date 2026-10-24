@@ -102,7 +102,7 @@ def extract_city_from_parsed_context(document_context: str) -> str:
                     return city
 
     # Fallback: use Gemini but only if absolutely needed
-    model = genai.GenerativeModel("models/gemini-2.0-flash-exp")
+    model = genai.GenerativeModel("models/gemini-3.5-flash-lite")
     prompt = f"Extract ONLY the city name from this text. Return just the city name: {document_context[:500]}"
     response = model.generate_content(prompt)
     return response.text.strip()
@@ -276,7 +276,7 @@ def extract_numbers_with_llm(raw_data: Dict[str, Any]) -> Dict[str, Any]:
     Use Gemini with JSON mode to extract ONLY numbers - NO TEXT ALLOWED
     """
     model = genai.GenerativeModel(
-        "models/gemini-2.0-flash-exp",
+        "models/gemini-3.5-flash-lite",
         generation_config={
             "response_mime_type": "application/json",
             "temperature": 0.1
@@ -432,7 +432,7 @@ def synthesize_city_data(raw_data: Dict[str, Any]) -> str:
     Returns:
         Formatted, synthesized report as string
     """
-    model = genai.GenerativeModel("models/gemini-2.0-flash-exp")
+    model = genai.GenerativeModel("models/gemini-3.5-flash-lite")
 
     prompt = f"""
     You are a city data analyst. Synthesize the following search results into a clear, structured report.

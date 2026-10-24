@@ -67,7 +67,7 @@ def chat_with_documents(message: str, session_id: str = "default") -> Generator[
         print(f"✓ Created new chat session: {session_id}")
 
     # Create model with chat history
-    model = genai.GenerativeModel("models/gemini-2.0-flash")
+    model = genai.GenerativeModel("models/gemini-3.5-flash-lite")
 
     # Build the prompt with parsed context
     system_prompt = f"""You are a helpful AI assistant for urban policy simulation and analysis.

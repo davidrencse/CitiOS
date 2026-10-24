@@ -22,6 +22,14 @@ genai.configure(api_key=API_KEY)
 
 # Global storage for uploaded files (shared across all agents)
 _uploaded_files: Dict[str, any] = {}
+
+
+class InlineDocument(dict):
+    """Inline PDF blob usable as a generate_content part; keeps a .name like genai File."""
+
+    def __init__(self, file_path: Path):
+        super().__init__(mime_type="application/pdf", data=Path(file_path).read_bytes())
+        self.name = str(file_path)
 _parsed_context: Dict[str, str] = {}
 
 
@@ -71,10 +79,12 @@ def upload_documents_to_gemini(force_refresh: bool = False) -> List[any]:
 
         try:
             print(f"⬆️  Uploading: {file_path.name}")
-            uploaded_file = genai.upload_file(str(file_path))
+            # Send PDF inline instead of genai.upload_file: the File API's REST
+            # discovery endpoint rejects new "AQ." format API keys.
+            uploaded_file = InlineDocument(file_path)
             _uploaded_files[file_key] = uploaded_file
             uploaded.append(uploaded_file)
-            print(f"✅ Uploaded: {file_path.name} -> {uploaded_file.uri}")
+            print(f"✅ Loaded inline: {file_path.name}")
 
         except Exception as e:
             print(f"❌ Error uploading {file_path.name}: {e}")

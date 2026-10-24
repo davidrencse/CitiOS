@@ -46,7 +46,7 @@ def analyze_policy_document_stream(file_name: str = None) -> Generator[str, None
         yield "🔍 Extracting policy intent...\n\n"
 
         # Use Gemini with streaming
-        model = genai.GenerativeModel("models/gemini-2.0-flash-exp")
+        model = genai.GenerativeModel("models/gemini-3.5-flash-lite")
 
         prompt = """
         You are a policy analysis expert for urban planning simulations.
@@ -125,7 +125,7 @@ def analyze_policy_document_sync(file_name: str = None) -> Dict[str, Any]:
 
         # Use JSON mode for structured extraction
         model = genai.GenerativeModel(
-            "models/gemini-2.0-flash-exp",
+            "models/gemini-3.5-flash-lite",
             generation_config={
                 "response_mime_type": "application/json",
                 "temperature": 0.1
@@ -170,7 +170,7 @@ def analyze_policy_document_sync(file_name: str = None) -> Dict[str, Any]:
         analysis_data = json.loads(response.text)
 
         # Also get a markdown summary for display
-        summary_model = genai.GenerativeModel("models/gemini-2.0-flash-exp")
+        summary_model = genai.GenerativeModel("models/gemini-3.5-flash-lite")
         summary_prompt = """
         Provide a 3-5 sentence executive summary of this policy document.
         Focus on: What changes? Where? When? Expected impact?
