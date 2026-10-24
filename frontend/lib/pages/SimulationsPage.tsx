@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Play, Upload, MapPin, Send, Users, Building2, Car, TrendingUp, Zap, Map as MapIcon, X, FileText, Trash2, BarChart3 } from 'lucide-react';
+import { Play, Upload, MapPin, Send, Users, Building2, Car, TrendingUp, Zap, Map as MapIcon, X, FileText, Trash2, BarChart3 } from 'lucide-react';
 import { DynamicSimulationMap } from '../components/DynamicSimulationMap';
 import { simulationsService, policyDocsService } from '../services/storage';
 
@@ -649,16 +649,6 @@ export function SimulationsPage() {
 
   return (
     <div className="relative h-screen bg-black overflow-hidden">
-      {/* Debug Panel - Remove after testing */}
-      {cityData && (
-        <div className="fixed top-20 right-4 z-50 bg-red-900/90 text-white p-4 rounded text-xs max-w-sm">
-          <div className="font-bold mb-2">🐛 DEBUG: City Data Loaded</div>
-          <div>City: {cityData.city}</div>
-          <div>Has Report: {cityData.report ? 'YES' : 'NO'}</div>
-          <div>Report Length: {cityData.report?.length || 0}</div>
-        </div>
-      )}
-
       {/* Header */}
       <div className="absolute top-0 left-0 right-0 z-50">
         <div className="relative">
@@ -668,18 +658,17 @@ export function SimulationsPage() {
               href="/"
               className="flex items-center gap-3 text-white/80 hover:text-white transition"
             >
-              <ArrowLeft className="w-5 h-5" />
-              <span>Back to Home</span>
+              <span className="font-semibold tracking-[0.2em]">URBAN</span>
             </Link>
 
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-3">
-                <MapPin className="w-5 h-5 text-purple-400" />
+                <MapPin className="w-5 h-5 text-neutral-300" />
                 <input
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl px-4 py-2 text-white placeholder-white/40 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all"
+                  className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl px-4 py-2 text-white placeholder-white/40 focus:ring-2 focus:ring-white/50 focus:border-neutral-400 transition-all"
                   placeholder="Enter city..."
                 />
               </div>
@@ -715,7 +704,7 @@ export function SimulationsPage() {
               {/* Analytics Button */}
               <Link
                 href="/analytics"
-                className="group relative bg-gradient-to-r from-indigo-600 to-purple-600 border border-indigo-500/50 rounded-xl px-4 py-2 hover:from-indigo-500 hover:to-purple-500 transition flex items-center gap-2"
+                className="group relative bg-white text-neutral-950 border border-neutral-700 rounded-xl px-4 py-2 hover:bg-neutral-200 transition flex items-center gap-2"
                 title="View Policy Analytics"
               >
                 <BarChart3 className="w-5 h-5 text-white" />
@@ -733,7 +722,7 @@ export function SimulationsPage() {
               </button>
 
               <label className="group relative cursor-pointer">
-                <div className="relative bg-gradient-to-r from-orange-700 to-yellow-700 border border-orange-500/50 rounded-xl px-6 py-3 hover:from-orange-600 hover:to-yellow-600 transition flex items-center gap-3">
+                <div className="relative bg-white text-neutral-950 border border-orange-500/50 rounded-xl px-6 py-3 hover:bg-neutral-200 transition flex items-center gap-3">
                   <Upload className="w-5 h-5 text-white" />
                   <span className="text-white font-semibold">
                     {uploadedPolicyDoc ? uploadedPolicyDoc.name : 'Upload Policy'}
@@ -787,7 +776,7 @@ export function SimulationsPage() {
 
           <div className="w-[150px] rounded-xl bg-neutral-900/80 backdrop-blur-md border border-neutral-700 shadow-lg p-4">
             <div className="flex items-center gap-2 mb-2">
-              <Users className="w-4 h-4 text-purple-400" />
+              <Users className="w-4 h-4 text-neutral-300" />
               <span className="text-white/70 text-xs font-medium">Population</span>
             </div>
             <div className="text-white text-2xl font-bold">
@@ -846,7 +835,7 @@ export function SimulationsPage() {
             <select
               value={simulationFocus}
               onChange={(e) => setSimulationFocus(e.target.value)}
-              className="w-full bg-neutral-800/50 border border-neutral-600 rounded-lg px-3 py-2 text-white text-xs focus:ring-2 focus:ring-purple-500"
+              className="w-full bg-neutral-800/50 border border-neutral-600 rounded-lg px-3 py-2 text-white text-xs focus:ring-2 focus:ring-white/50"
             >
               <option>Urban Traffic</option>
               <option>Infrastructure</option>
@@ -859,7 +848,7 @@ export function SimulationsPage() {
                 onClick={() => setPerspectiveMode('Macro')}
                 className={`flex-1 px-2 py-1.5 rounded text-xs font-medium transition ${
                   perspectiveMode === 'Macro'
-                    ? 'bg-purple-600 text-white'
+                    ? 'bg-white text-neutral-950'
                     : 'bg-neutral-800/50 text-white/70'
                 }`}
               >
@@ -869,7 +858,7 @@ export function SimulationsPage() {
                 onClick={() => setPerspectiveMode('Micro')}
                 className={`flex-1 px-2 py-1.5 rounded text-xs font-medium transition ${
                   perspectiveMode === 'Micro'
-                    ? 'bg-purple-600 text-white'
+                    ? 'bg-white text-neutral-950'
                     : 'bg-neutral-800/50 text-white/70'
                 }`}
               >
@@ -879,7 +868,7 @@ export function SimulationsPage() {
             <button
               onClick={startSimulation}
               disabled={!uploadedPolicyDoc || !!runningSimulation}
-              className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition text-sm"
+              className="w-full bg-white text-neutral-950 hover:bg-neutral-200 disabled:opacity-50 disabled:cursor-not-allowed font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition text-sm"
             >
               <Play className="w-4 h-4" />
               {runningSimulation ? 'Running...' : 'Run Simulation'}
@@ -894,7 +883,7 @@ export function SimulationsPage() {
           onClick={() => setShowChat(true)}
           className="fixed bottom-6 right-6 z-50 group"
         >
-          <div className="relative w-16 h-16 bg-gradient-to-br from-purple-600 to-pink-600 rounded-full flex items-center justify-center shadow-2xl hover:scale-110 transition-transform">
+          <div className="relative w-16 h-16 bg-white text-neutral-950 rounded-full flex items-center justify-center shadow-2xl transition-transform">
             <Send className="w-8 h-8 text-white" />
           </div>
         </button>
@@ -902,13 +891,13 @@ export function SimulationsPage() {
 
       {/* Chat Popup - When Open */}
       {showChat && (
-        <div className="fixed bottom-6 right-6 z-50 w-[400px] h-[600px]">
+        <div className="fixed bottom-6 right-6 z-50 w-[400px] h-[600px] animate-rise-in origin-bottom-right">
           <div className="relative h-full">
             <div className="relative h-full bg-black/95 backdrop-blur-3xl border-2 border-white/30 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
               {/* Header */}
-              <div className="px-6 py-4 bg-gradient-to-r from-purple-600/20 to-pink-600/20 border-b border-white/20 flex items-center justify-between">
+              <div className="px-6 py-4 bg-white/[0.04] border-b border-white/20 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <Send className="w-6 h-6 text-purple-400" />
+                  <Send className="w-6 h-6 text-neutral-300" />
                   <div>
                     <h3 className="text-white font-bold text-lg">Chat with Map</h3>
                     <p className="text-white/60 text-xs">Ask me to change anything!</p>
@@ -927,12 +916,12 @@ export function SimulationsPage() {
                 {chatMessages.map((msg, i) => (
                   <div
                     key={i}
-                    className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    className={`flex animate-rise-in ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
                       className={`max-w-[85%] rounded-2xl px-4 py-3 shadow-lg ${
                         msg.role === 'user'
-                          ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white'
+                          ? 'bg-white text-neutral-950'
                           : 'bg-white/10 border border-white/20 text-white/90'
                       }`}
                     >
@@ -944,8 +933,8 @@ export function SimulationsPage() {
                   <div className="flex justify-start">
                     <div className="bg-white/10 border border-white/20 rounded-2xl px-4 py-3">
                       <div className="flex gap-2">
-                        <div className="w-2 h-2 bg-purple-400 rounded-full animate-bounce"></div>
-                        <div className="w-2 h-2 bg-pink-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                        <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce"></div>
+                        <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
                         <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
                       </div>
                     </div>
@@ -955,7 +944,7 @@ export function SimulationsPage() {
               </div>
 
               {/* Input */}
-              <div className="p-4 border-t border-white/20 bg-gradient-to-r from-purple-600/10 to-pink-600/10">
+              <div className="p-4 border-t border-white/20 bg-white/[0.04]">
                 <div className="flex gap-3">
                   <input
                     type="text"
@@ -969,15 +958,14 @@ export function SimulationsPage() {
                     }}
                     placeholder="Ask me to change the map..."
                     disabled={chatLoading}
-                    className="flex-1 px-4 py-3 bg-black/60 border border-white/20 rounded-xl text-white placeholder-white/40 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all"
+                    className="flex-1 px-4 py-3 bg-black/60 border border-white/20 rounded-xl text-white placeholder-white/40 focus:ring-2 focus:ring-white/50 focus:border-neutral-400 transition-all"
                   />
                   <button
                     onClick={handleChatSend}
                     disabled={!chatInput.trim() || chatLoading}
                     className="group relative"
                   >
-                    <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl blur-lg opacity-75 group-hover:opacity-100 transition"></div>
-                    <div className="relative bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-3 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed">
+                    <div className="relative bg-white text-neutral-950 px-6 py-3 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed">
                       <Send className="w-5 h-5 text-white" />
                     </div>
                   </button>
@@ -990,10 +978,10 @@ export function SimulationsPage() {
 
       {/* Simulation Stream Modal - Center Screen */}
       {showSimulationModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md">
-          <div className="relative w-[90vw] max-w-[900px] h-[85vh] bg-gradient-to-br from-neutral-900/95 to-neutral-800/95 backdrop-blur-xl border-2 border-purple-500/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 animate-fade-in">
+          <div className="relative w-[90vw] max-w-[900px] h-[85vh] bg-neutral-950 border border-neutral-800 rounded-xl animate-rise-in shadow-2xl flex flex-col overflow-hidden">
             {/* Header */}
-            <div className="px-8 py-6 bg-gradient-to-r from-purple-600/30 to-pink-600/30 border-b border-white/20 flex items-center justify-between">
+            <div className="px-8 py-6 bg-white/[0.04] border-b border-white/20 flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <div className="relative">
                   <div className="w-4 h-4 bg-green-400 rounded-full animate-pulse"></div>
@@ -1019,11 +1007,11 @@ export function SimulationsPage() {
             <div className="px-8 py-4 bg-neutral-900/50 border-b border-white/10">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-white/70 text-sm font-medium">{currentPhase || 'Initializing...'}</span>
-                <span className="text-purple-400 text-sm font-bold">{Math.round(simulationProgress)}%</span>
+                <span className="text-neutral-300 text-sm font-bold">{Math.round(simulationProgress)}%</span>
               </div>
               <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-purple-600 to-pink-600 transition-all duration-300"
+                  className="h-full bg-white text-neutral-950 transition-all duration-300"
                   style={{ width: `${simulationProgress}%` }}
                 ></div>
               </div>
@@ -1035,27 +1023,27 @@ export function SimulationsPage() {
                 {/* Metrics Cards */}
                 {simulationMetrics && (
                   <>
-                    <div className="bg-neutral-800/50 border border-purple-500/20 rounded-xl p-4">
+                    <div className="bg-neutral-800/50 border border-neutral-700 rounded-xl p-4">
                       <div className="text-white/60 text-xs mb-1">Population</div>
                       <div className="text-white text-2xl font-bold">{simulationMetrics.population?.toLocaleString() || 'N/A'}</div>
                     </div>
-                    <div className="bg-neutral-800/50 border border-purple-500/20 rounded-xl p-4">
+                    <div className="bg-neutral-800/50 border border-neutral-700 rounded-xl p-4">
                       <div className="text-white/60 text-xs mb-1">Housing Units</div>
                       <div className="text-white text-2xl font-bold">{simulationMetrics.housing_units?.toLocaleString() || 'N/A'}</div>
                     </div>
-                    <div className="bg-neutral-800/50 border border-purple-500/20 rounded-xl p-4">
+                    <div className="bg-neutral-800/50 border border-neutral-700 rounded-xl p-4">
                       <div className="text-white/60 text-xs mb-1">Traffic Congestion</div>
                       <div className="text-white text-2xl font-bold">{simulationMetrics.traffic_congestion?.toFixed(1) || 'N/A'}%</div>
                     </div>
-                    <div className="bg-neutral-800/50 border border-purple-500/20 rounded-xl p-4">
+                    <div className="bg-neutral-800/50 border border-neutral-700 rounded-xl p-4">
                       <div className="text-white/60 text-xs mb-1">GDP Growth</div>
                       <div className="text-white text-2xl font-bold">{simulationMetrics.gdp_growth?.toFixed(2) || 'N/A'}%</div>
                     </div>
-                    <div className="bg-neutral-800/50 border border-purple-500/20 rounded-xl p-4">
+                    <div className="bg-neutral-800/50 border border-neutral-700 rounded-xl p-4">
                       <div className="text-white/60 text-xs mb-1">Affordability Index</div>
                       <div className="text-white text-2xl font-bold">{simulationMetrics.affordability_index?.toFixed(0) || 'N/A'}/100</div>
                     </div>
-                    <div className="bg-neutral-800/50 border border-purple-500/20 rounded-xl p-4">
+                    <div className="bg-neutral-800/50 border border-neutral-700 rounded-xl p-4">
                       <div className="text-white/60 text-xs mb-1">Public Satisfaction</div>
                       <div className="text-white text-2xl font-bold">{simulationMetrics.public_satisfaction?.toFixed(0) || 'N/A'}/100</div>
                     </div>
@@ -1069,14 +1057,14 @@ export function SimulationsPage() {
                 <div className="space-y-3 max-h-[300px] overflow-y-auto">
                   {simulationStream.length === 0 ? (
                     <div className="text-white/60 text-center py-8">
-                      <div className="animate-spin w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full mx-auto mb-2"></div>
+                      <div className="animate-spin w-6 h-6 border-2 border-neutral-600 border-t-white rounded-full mx-auto mb-2"></div>
                       <div>Waiting for simulation updates...</div>
                     </div>
                   ) : (
                     simulationStream.map((update, index) => (
                       <div
                         key={index}
-                        className="bg-neutral-800/50 border border-white/10 rounded-xl p-4 hover:bg-neutral-800/70 transition"
+                        className="bg-neutral-900 border border-white/10 rounded-lg p-4 hover:bg-neutral-800/70 transition-colors animate-slide-in"
                       >
                         <div className="flex items-start gap-3">
                           <div
@@ -1107,7 +1095,7 @@ export function SimulationsPage() {
 
               {/* Final Summary */}
               {simulationSummary && (
-                <div className="mt-6 bg-gradient-to-r from-purple-600/20 to-pink-600/20 border border-purple-500/30 rounded-xl p-6">
+                <div className="mt-6 bg-white/[0.04] border border-neutral-700 rounded-xl p-6">
                   <h3 className="text-white font-bold text-lg mb-3">📋 Simulation Summary</h3>
                   <p className="text-white/90 text-base leading-relaxed">{simulationSummary}</p>
                 </div>
@@ -1119,10 +1107,10 @@ export function SimulationsPage() {
 
       {/* Policy Document Analysis Modal - Full Screen Center */}
       {showPolicyAnalysis && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-          <div className="relative w-[90vw] max-w-[800px] h-[80vh] bg-neutral-900/95 backdrop-blur-md border border-neutral-700 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 animate-fade-in">
+          <div className="relative w-[90vw] max-w-[800px] h-[80vh] bg-neutral-950 border border-neutral-800 rounded-xl animate-rise-in shadow-2xl flex flex-col overflow-hidden">
             {/* Header */}
-            <div className="px-8 py-6 bg-gradient-to-r from-blue-600/20 to-purple-600/20 border-b border-white/20 flex items-center justify-between">
+            <div className="px-8 py-6 bg-white/[0.04] border-b border-white/20 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-3 h-3 bg-blue-400 rounded-full animate-pulse"></div>
                 <h2 className="text-white font-bold text-2xl">📄 Policy Document Analysis</h2>
@@ -1139,7 +1127,7 @@ export function SimulationsPage() {
             <div className="flex-1 overflow-y-auto p-8 space-y-6">
               {loadingPolicyAnalysis ? (
                 <div className="text-white/60 text-center py-12">
-                  <div className="animate-spin w-8 h-8 border-4 border-purple-500 border-t-transparent rounded-full mx-auto mb-4"></div>
+                  <div className="animate-spin w-8 h-8 border-4 border-neutral-600 border-t-white rounded-full mx-auto mb-4"></div>
                   <div>Analyzing policy document...</div>
                 </div>
               ) : policyAnalysis?.status === 'success' && policyAnalysis?.analysis ? (
@@ -1268,7 +1256,7 @@ export function SimulationsPage() {
                         <div key={i} className="text-green-300 flex items-start gap-2 py-1 px-2 rounded hover:bg-neutral-800/50">
                           <span className="text-green-400 mt-0.5">▶</span>
                           <span className="flex-1">
-                            <span className="text-purple-400">[{agentName}]</span> {message}
+                            <span className="text-neutral-300">[{agentName}]</span> {message}
                           </span>
                         </div>
                       );
