@@ -1,8 +1,29 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { Play, Upload, MapPin, Send, Users, Building2, Car, TrendingUp, Zap, X, FileText, Trash2, BarChart3, ChevronDown, MessageSquare } from 'lucide-react';
+import { Play, Upload, MapPin, Send, Users, Building2, Car, TrendingUp, Zap, X, Check, FileText, Trash2, BarChart3, ChevronDown, MessageSquare } from 'lucide-react';
 import { DynamicSimulationMap } from '../components/DynamicSimulationMap';
+import { ConsensusButton } from '../components/ConsensusButton';
 import { simulationsService, policyDocsService } from '../services/storage';
+
+type StepState = 'pending' | 'active' | 'done' | 'error';
+type PipelineStep = 'upload' | 'analysis' | 'city' | 'map';
+
+const PIPELINE_STEPS: { key: PipelineStep; label: string }[] = [
+  { key: 'upload', label: 'Uploading document' },
+  { key: 'analysis', label: 'Reading the policy' },
+  { key: 'city', label: 'Collecting city stats' },
+  { key: 'map', label: 'Building the map' },
+];
+
+const DEFAULT_CITY = 'New York City';
+
+// True until the first mount after a full page load. A refresh starts clean
+// (app/providers.tsx resets the backend session), so nothing is restored then;
+// navigating between pages keeps the session and restores it.
+let freshPageLoad = true;
+
+const formatCount = (n: number) =>
+  n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `${Math.round(n / 1_000)}K` : `${n}`;
 
 export function SimulationsPage() {
   const [city, setCity] = useState('');
@@ -21,6 +42,14 @@ export function SimulationsPage() {
   // Map Visualization State - fetched from mapbox agent
   const [mapVisualization, setMapVisualization] = useState<any>(null);
   const [loadingMapVisualization, setLoadingMapVisualization] = useState(false);
+
+  // Upload pipeline progress, shown as a loading overlay on the map
+  const [pipeline, setPipeline] = useState<{
+    fileName: string;
+    steps: Record<PipelineStep, StepState>;
+    error?: string;
+  } | null>(null);
+  const pipelineBusy = !!pipeline && !pipeline.error;
 
   // Agent Thoughts Stream State
   const [agentThoughts, setAgentThoughts] = useState<any[]>([]);
@@ -45,7 +74,7 @@ export function SimulationsPage() {
   const [chatMessages, setChatMessages] = useState<any[]>([
     {
       role: 'assistant',
-      content: "Hi! I can help you visualize policy impacts on the map. Try asking:\n\n• \"Show me traffic on King Street\"\n• \"Add 500 housing units in Mission District\"\n• \"Demolish Salesforce Tower\"\n• \"What happens if we remove parking on 16th St?\"\n• \"Highlight the Tenderloin area\""
+      content: "Hi! I can help you visualize policy impacts on the map. Try asking:\n\n• \"Show me traffic on 34th Street\"\n• \"Add 500 housing units in East Harlem\"\n• \"Demolish the Empire State Building\"\n• \"What happens if we remove parking on 125th St?\"\n• \"Highlight the Lower East Side\""
     }
   ]);
   const [chatInput, setChatInput] = useState('');
@@ -57,6 +86,12 @@ export function SimulationsPage() {
 
   // Load persisted state on mount
   useEffect(() => {
+    if (freshPageLoad) {
+      freshPageLoad = false;
+      localStorage.removeItem(STORAGE_KEY);
+      return;
+    }
+
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
@@ -123,15 +158,16 @@ export function SimulationsPage() {
         setCurrentPhase('');
         setRunningSimulation(null);
         setShowSimulationModal(false);
+        setPipeline(null);
         
-        // Clear backend cache
+        // Reset the backend session (uploaded documents + caches)
         try {
-          await fetch('/backend/simulation/cache/clear', {
-            method: 'DELETE',
+          await fetch('/api?endpoint=reset', {
+            method: 'POST',
           });
-          console.log('Backend cache cleared');
+          console.log('Backend session reset');
         } catch (e) {
-          console.error('Error clearing backend cache:', e);
+          console.error('Error resetting backend session:', e);
         }
         
         alert('All persisted data cleared!');
@@ -149,7 +185,7 @@ export function SimulationsPage() {
   const fetchCityData = async (cityName?: string) => {
     setLoadingCityData(true);
     try {
-      const targetCity = cityName || city.split(',')[0]; // Extract city name (e.g., "San Francisco" from "San Francisco, CA")
+      const targetCity = cityName || city.split(',')[0]; // Extract city name (e.g., "New York" from "New York, NY")
       console.log('Fetching city data for:', targetCity);
 
       const response = await fetch('/api?endpoint=orchestrate', {
@@ -179,8 +215,10 @@ export function SimulationsPage() {
       if (data.city && !city) {
         setCity(data.city);
       }
+      return data;
     } catch (error) {
       console.error('Error fetching city data:', error);
+      return null;
     } finally {
       setLoadingCityData(false);
     }
@@ -210,14 +248,16 @@ export function SimulationsPage() {
       const data = await response.json();
       console.log('Policy analysis received:', data);
       setPolicyAnalysis(data);
+      return data;
     } catch (error) {
       console.error('Error fetching policy analysis:', error);
+      return null;
     } finally {
       setLoadingPolicyAnalysis(false);
     }
   };
 
-  const fetchMapVisualization = async () => {
+  const fetchMapVisualization = async (cityName?: string) => {
     setLoadingMapVisualization(true);
     try {
       console.log(' Fetching map visualization...');
@@ -229,6 +269,7 @@ export function SimulationsPage() {
         },
         body: JSON.stringify({
           action: 'generate_map',
+          city: cityName || city.split(',')[0],
           stream: false
         }),
       });
@@ -248,8 +289,10 @@ export function SimulationsPage() {
       if (data.city && !city) {
         setCity(data.city);
       }
+      return data;
     } catch (error) {
       console.error('Error fetching map visualization:', error);
+      return null;
     } finally {
       setLoadingMapVisualization(false);
     }
@@ -308,21 +351,14 @@ export function SimulationsPage() {
     const numbers = cityData.numbers;
 
     if (metric === 'population' && numbers.population_number) {
-      return `${Math.round(numbers.population_number / 1000)}K`;
+      return formatCount(numbers.population_number);
     } else if (metric === 'housing' && numbers.housing_number) {
-      return `${Math.round(numbers.housing_number / 1000)}K`;
+      return formatCount(numbers.housing_number);
     } else if (metric === 'traffic' && numbers.traffic_percentage) {
-      // Return descriptive text based on congestion percentage
+      // Descriptive level plus the congestion percentage behind it
       const traffic = numbers.traffic_percentage;
-      if (traffic <= 20) {
-        return 'Low';
-      } else if (traffic <= 40) {
-        return 'Moderate';
-      } else if (traffic <= 60) {
-        return 'High';
-      } else {
-        return 'Severe';
-      }
+      const level = traffic <= 20 ? 'Low' : traffic <= 40 ? 'Moderate' : traffic <= 60 ? 'High' : 'Severe';
+      return `${level} · ${Math.round(traffic)}%`;
     } else if (metric === 'gdp' && numbers.gdp_percentage) {
       return `${numbers.gdp_percentage.toFixed(2)}%`;
     }
@@ -631,23 +667,73 @@ export function SimulationsPage() {
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      try {
-        // Upload policy document
-        await policyDocsService.upload(file);
-        setUploadedPolicyDoc(file);
-        alert(`Policy document uploaded: ${file.name}`);
+    const file = e.target.files?.[0];
+    e.target.value = ''; // so picking the same file again still fires onChange
+    if (!file || pipelineBusy) return;
 
-        // Fetch city data after upload (document will be parsed and city extracted)
-        console.log('Document uploaded, fetching city data, policy analysis, and map visualization...');
-        await fetchCityData(); // This will extract city from the uploaded document
-        await fetchPolicyAnalysis(file.name); // Analyze the policy document
-        await fetchMapVisualization(); // Generate map visualization with all indicators
-      } catch (error) {
-        console.error('Error uploading file:', error);
-        alert('Failed to upload file');
+    const setStep = (key: PipelineStep, state: StepState) =>
+      setPipeline(prev => prev && { ...prev, steps: { ...prev.steps, [key]: state } });
+
+    setPipeline({
+      fileName: file.name,
+      steps: { upload: 'active', analysis: 'pending', city: 'pending', map: 'pending' },
+    });
+
+    // The previous document's results no longer apply
+    setCityData(null);
+    setPolicyAnalysis(null);
+    setMapVisualization(null);
+    setSimulationResults(null);
+
+    let step: PipelineStep = 'upload';
+    try {
+      await policyDocsService.upload(file);
+      setUploadedPolicyDoc(file);
+      setStep('upload', 'done');
+
+      step = 'analysis';
+      setStep('analysis', 'active');
+      const analysis = await fetchPolicyAnalysis(file.name);
+      if (analysis?.status !== 'success') {
+        throw new Error(analysis?.message || 'The policy analysis did not complete.');
       }
+      setStep('analysis', 'done');
+
+      // City stats and the map both follow from the analysis and are
+      // independent of each other, so they run side by side.
+      const targetCity = analysis.analysis?.target_city || DEFAULT_CITY;
+      setStep('city', 'active');
+      setStep('map', 'active');
+      const [cityResult, mapResult] = await Promise.all([
+        fetchCityData(targetCity).then((data) => {
+          setStep('city', data?.status === 'success' ? 'done' : 'error');
+          return data;
+        }),
+        fetchMapVisualization(targetCity).then((data) => {
+          setStep('map', data?.status === 'success' ? 'done' : 'error');
+          return data;
+        }),
+      ]);
+
+      const failed = [
+        cityResult?.status !== 'success' && 'city stats',
+        mapResult?.status !== 'success' && 'the map',
+      ].filter(Boolean);
+
+      if (failed.length > 0) {
+        setPipeline(prev => prev && { ...prev, error: `The document was analyzed, but ${failed.join(' and ')} could not be loaded.` });
+      } else {
+        setPipeline(null);
+      }
+    } catch (error) {
+      console.error('Error processing policy document:', error);
+      setStep(step, 'error');
+      setPipeline(prev => prev && {
+        ...prev,
+        error: step === 'upload'
+          ? 'The upload failed. Check that the backend is running on port 8000, then try again.'
+          : error instanceof Error ? error.message : 'Something went wrong while reading the document.',
+      });
     }
   };
 
@@ -695,8 +781,8 @@ export function SimulationsPage() {
 
         <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md bg-zinc-100 px-3 text-[13px] font-medium text-zinc-950 transition-[background-color,scale] duration-150 hover:bg-white active:scale-[0.96] focus-within:ring-2 focus-within:ring-zinc-400">
           <Upload className="h-3.5 w-3.5" aria-hidden />
-          <span className="max-w-[180px] truncate">{uploadedPolicyDoc ? uploadedPolicyDoc.name : 'Upload policy PDF'}</span>
-          <input type="file" accept=".pdf" onChange={handleFileUpload} className="sr-only" />
+          <span className="max-w-[180px] truncate">{pipelineBusy ? 'Processing…' : uploadedPolicyDoc ? uploadedPolicyDoc.name : 'Upload policy PDF'}</span>
+          <input type="file" accept=".pdf" onChange={handleFileUpload} disabled={pipelineBusy} className="sr-only" />
         </label>
       </header>
 
@@ -713,7 +799,11 @@ export function SimulationsPage() {
                 <FileText className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] text-zinc-100">{uploadedPolicyDoc.name}</span>
-                  <span className="block text-xs text-zinc-500">{simulationResults ? 'Simulated' : 'Analyzed'} · open analysis</span>
+                  <span className="block text-xs text-zinc-500">
+                    {policyAnalysis?.status === 'success'
+                      ? `${simulationResults ? 'Simulated' : 'Analyzed'} · open analysis`
+                      : loadingPolicyAnalysis ? 'Analyzing…' : 'Not analyzed yet'}
+                  </span>
                 </span>
               </button>
             ) : (
@@ -733,12 +823,19 @@ export function SimulationsPage() {
                     <Icon className="h-3.5 w-3.5 text-zinc-500" aria-hidden />
                     <dt className="flex-1 text-[13px] text-zinc-400">{label}</dt>
                     <dd className={`text-[13px] tabular-nums ${v === 'N/A' ? 'text-zinc-600' : 'font-medium text-zinc-100'}`}>
-                      {v === 'N/A' ? '—' : v}
+                      {loadingCityData ? (
+                        <span className="block h-3 w-12 rounded bg-zinc-800 motion-safe:animate-pulse" aria-label="Loading" />
+                      ) : v === 'N/A' ? '—' : v}
                     </dd>
                   </div>
                 );
               })}
             </dl>
+            {!loadingCityData && cityData?.source && cityData.source !== 'web_search' && (
+              <p className="mt-3 text-xs leading-5 text-zinc-500">
+                Model estimates, not live data. Add PARALLEL_API_KEY to the backend .env for web-sourced figures.
+              </p>
+            )}
           </section>
 
           <section className="p-4">
@@ -779,6 +876,13 @@ export function SimulationsPage() {
               {runningSimulation ? 'Running simulation…' : 'Run simulation'}
             </button>
             {!uploadedPolicyDoc && <p className="mt-2 text-xs text-zinc-500">Needs a policy document first.</p>}
+            <div className="mt-3">
+              <ConsensusButton
+                issue={policyAnalysis?.analysis?.policy_intent || (uploadedPolicyDoc ? `Policy document: ${uploadedPolicyDoc.name}` : '')}
+                city={city}
+                disabled={!uploadedPolicyDoc}
+              />
+            </div>
           </section>
         </aside>
 
@@ -793,6 +897,50 @@ export function SimulationsPage() {
             onToggle3D={() => setIs3D(!is3D)}
             mapVisualization={mapVisualization}
           />
+
+          {/* Upload pipeline progress */}
+          {pipeline && (
+            <div className="absolute inset-0 z-30 flex items-center justify-center bg-zinc-950/70 animate-fade-in" role="status" aria-live="polite">
+              <div className="w-[min(340px,calc(100%-2rem))] rounded-lg border border-zinc-800 bg-zinc-950 p-5 shadow-[0_16px_48px_rgba(0,0,0,0.6)] animate-rise-in">
+                <h2 className="text-[13px] font-medium text-zinc-100">
+                  {pipeline.error ? 'Processing stopped' : 'Processing policy document'}
+                </h2>
+                <p className="mt-1 truncate text-xs text-zinc-500">{pipeline.fileName}</p>
+                <ol className="mt-4 space-y-2.5">
+                  {PIPELINE_STEPS.map(({ key, label }) => {
+                    const state = pipeline.steps[key];
+                    return (
+                      <li key={key} className="flex items-center gap-2.5 text-[13px]">
+                        <span className="flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden>
+                          {state === 'active' && <span className="h-3.5 w-3.5 rounded-full border-2 border-zinc-700 border-t-zinc-200 motion-safe:animate-spin" />}
+                          {state === 'done' && <Check className="h-3.5 w-3.5 text-emerald-400" />}
+                          {state === 'error' && <X className="h-3.5 w-3.5 text-red-400" />}
+                          {state === 'pending' && <span className="h-1.5 w-1.5 rounded-full bg-zinc-700" />}
+                        </span>
+                        <span className={state === 'pending' ? 'text-zinc-600' : state === 'error' ? 'text-red-300' : 'text-zinc-200'}>
+                          {label}
+                          <span className="sr-only">
+                            {state === 'active' ? ' (in progress)' : state === 'done' ? ' (done)' : state === 'error' ? ' (failed)' : ' (waiting)'}
+                          </span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+                {pipeline.error && (
+                  <>
+                    <p className="mt-4 text-xs leading-5 text-red-300">{pipeline.error}</p>
+                    <button
+                      onClick={() => setPipeline(null)}
+                      className="mt-3 inline-flex h-8 items-center rounded-md border border-zinc-800 px-3 text-[13px] text-zinc-200 transition-colors hover:bg-zinc-900"
+                    >
+                      Dismiss
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Agent activity */}
           <div className="absolute bottom-10 left-4 z-20 w-[min(440px,calc(100%-2rem))] rounded-lg border border-zinc-800 bg-zinc-950/90 shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
@@ -1126,7 +1274,7 @@ export function SimulationsPage() {
                 </>
               ) : uploadedPolicyDoc ? (
                 <div className="text-[13px] text-zinc-500 text-center py-12">
-                  Analysis is still running.
+                  {policyAnalysis?.message || 'No analysis for this document yet. Upload it again to retry.'}
                 </div>
               ) : (
                 <div className="text-[13px] text-zinc-500 text-center py-12">

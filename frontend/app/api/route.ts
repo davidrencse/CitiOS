@@ -24,6 +24,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(data);
     }
 
+    if (endpoint === 'reset') {
+      // Session reset: clear uploaded documents and all backend caches
+      const response = await fetch(`${BACKEND_URL}/documents`, { method: 'DELETE' });
+
+      if (!response.ok) {
+        throw new Error('Reset failed');
+      }
+
+      const data = await response.json();
+      return NextResponse.json(data);
+    }
+
     if (endpoint === 'chat') {
       // Handle chat through orchestrate
       const body = await request.json();
