@@ -1,8 +1,5 @@
-'use client';
-
-import { SimulationsPage } from '../../lib/pages/SimulationsPage';
+import { redirect } from 'next/navigation';
 
 export default function Simulations() {
-  return <SimulationsPage />;
+  redirect('/');
 }
-
