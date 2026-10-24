@@ -533,6 +533,7 @@ def create_workflow() -> StateGraph:
             "chat": "chat",
             "scraper": "scraper",
             "simulate": "simulation",
+            "simulation": "simulation",
             "simulation_stream": "simulation_stream",
             "debate": "debate",
             "aggregator": "aggregator",

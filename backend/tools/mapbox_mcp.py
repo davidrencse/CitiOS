@@ -14,6 +14,7 @@ Mapbox APIs Used:
 
 import os
 import requests
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Tuple, Optional, Any
 from dotenv import load_dotenv
 import json
@@ -41,7 +42,7 @@ def geocode_location(location: str) -> Optional[Dict[str, Any]]:
             "coordinates": [longitude, latitude],
             "place_name": "Full formatted address",
             "bbox": [min_lng, min_lat, max_lng, max_lat],  # Bounding box
-            "context": ["San Francisco", "California", "United States"]
+            "context": ["New York", "New York", "United States"]
         }
     """
     try:
@@ -78,14 +79,20 @@ def geocode_multiple_locations(locations: List[str]) -> Dict[str, Dict[str, Any]
 
     Returns:
         {
-            "Mission District": { "coordinates": [...], ... },
-            "SOMA": { "coordinates": [...], ... },
+            "Harlem": { "coordinates": [...], ... },
+            "Lower East Side": { "coordinates": [...], ... },
             ...
         }
     """
+    if not locations:
+        return {}
+
+    # Independent HTTP lookups - run them concurrently
+    with ThreadPoolExecutor(max_workers=min(8, len(locations))) as pool:
+        geocoded_list = list(pool.map(geocode_location, locations))
+
     results = {}
-    for location in locations:
-        geocoded = geocode_location(location)
+    for location, geocoded in zip(locations, geocoded_list):
         if geocoded:
             results[location] = geocoded
             print(f" Geocoded: {location} → {geocoded['coordinates']}")
@@ -647,7 +654,7 @@ def calculate_bbox_for_locations(locations: Dict[str, Dict[str, Any]], padding: 
         [min_lng, min_lat, max_lng, max_lat]
     """
     if not locations:
-        return [-122.5, 37.7, -122.3, 37.8]  # Default SF bbox
+        return [-74.05, 40.68, -73.90, 40.88]  # Default NYC (Manhattan) bbox
 
     lngs = [loc["coordinates"][0] for loc in locations.values()]
     lats = [loc["coordinates"][1] for loc in locations.values()]
@@ -663,7 +670,7 @@ def calculate_bbox_for_locations(locations: Dict[str, Dict[str, Any]], padding: 
 def get_center_from_locations(locations: Dict[str, Dict[str, Any]]) -> List[float]:
     """Get center point from multiple locations."""
     if not locations:
-        return [-122.4194, 37.7749]  # Default SF center
+        return [-73.9857, 40.7484]  # Default NYC (Midtown Manhattan) center
 
     lngs = [loc["coordinates"][0] for loc in locations.values()]
     lats = [loc["coordinates"][1] for loc in locations.values()]
@@ -683,7 +690,7 @@ if __name__ == "__main__":
 
     # Test geocoding
     print("\n1. Testing geocoding...")
-    location = geocode_location("Mission District, San Francisco")
+    location = geocode_location("Harlem, New York City")
     if location:
         print(f" Geocoded: {location['place_name']}")
         print(f"  Coordinates: {location['coordinates']}")

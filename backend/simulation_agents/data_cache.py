@@ -62,14 +62,14 @@ def get_document_hash() -> str:
     return hashlib.md5(hash_input.encode()).hexdigest()
 
 
-def get_cache_key_for_policy_analysis() -> str:
-    """Get cache key for policy analysis (based on document hash)."""
-    return f"policy_analysis:{get_document_hash()}"
+def get_cache_key_for_policy_analysis(file_key: str) -> str:
+    """Get cache key for policy analysis (one entry per document version)."""
+    return f"policy_analysis:{file_key}"
 
 
 def get_cache_key_for_city_data(city: str) -> str:
-    """Get cache key for city data (city name + document hash for context)."""
-    return f"city_data:{city}:{get_document_hash()}"
+    """Get cache key for city data (city stats do not depend on the documents)."""
+    return f"city_data:{city.strip().lower()}"
 
 
 def get_cache_key_for_map_visualization(policy_analysis: Dict[str, Any]) -> str:
@@ -82,50 +82,40 @@ def get_cache_key_for_map_visualization(policy_analysis: Dict[str, Any]) -> str:
 
 # ==================== Policy Analysis Cache ====================
 
-def get_cached_policy_analysis() -> Optional[Dict[str, Any]]:
+def get_cached_policy_analysis(file_key: str) -> Optional[Dict[str, Any]]:
     """
-    Get cached policy analysis if available and valid.
-    
+    Get cached policy analysis for one document version.
+
+    Args:
+        file_key: Identifies the document and its version (name + mtime), so a
+            re-uploaded file misses the cache and other files keep their entry
+
     Returns:
-        Cached policy analysis or None if not cached/invalid
+        Cached policy analysis or None if not cached
     """
-    cache_key = get_cache_key_for_policy_analysis()
-    
-    if cache_key in _policy_analysis_cache:
-        cached_data = _policy_analysis_cache[cache_key]
-        
-        # Check if cache is still valid (documents haven't changed)
-        current_hash = get_document_hash()
-        cached_hash = cached_data.get("document_hash")
-        
-        if cached_hash == current_hash:
-            print(f"✅ Using cached policy analysis (key: {cache_key[:20]}...)")
-            return cached_data.get("data")
-        else:
-            print(f"🔄 Policy analysis cache invalidated (documents changed)")
-            # Remove invalid cache
-            del _policy_analysis_cache[cache_key]
-    
+    cached_data = _policy_analysis_cache.get(get_cache_key_for_policy_analysis(file_key))
+
+    if cached_data:
+        print(f"✅ Using cached policy analysis ({file_key})")
+        return cached_data.get("data")
+
     return None
 
 
-def cache_policy_analysis(data: Dict[str, Any]) -> None:
+def cache_policy_analysis(file_key: str, data: Dict[str, Any]) -> None:
     """
     Cache policy analysis results.
-    
+
     Args:
+        file_key: Identifies the document and its version (name + mtime)
         data: Policy analysis data to cache
     """
-    cache_key = get_cache_key_for_policy_analysis()
-    current_hash = get_document_hash()
-    
-    _policy_analysis_cache[cache_key] = {
+    _policy_analysis_cache[get_cache_key_for_policy_analysis(file_key)] = {
         "data": data,
-        "document_hash": current_hash,
         "cached_at": datetime.now().isoformat()
     }
-    
-    print(f"💾 Cached policy analysis (key: {cache_key[:20]}...)")
+
+    print(f"💾 Cached policy analysis ({file_key})")
 
 
 # ==================== City Data Cache ====================
@@ -270,15 +260,15 @@ if __name__ == "__main__":
     print("Testing data cache...")
     
     # Test policy analysis cache
-    test_policy = {"policy_intent": "Test policy", "target_city": "San Francisco"}
-    cache_policy_analysis(test_policy)
-    cached = get_cached_policy_analysis()
+    test_policy = {"policy_intent": "Test policy", "target_city": "New York City"}
+    cache_policy_analysis("test.pdf:0", test_policy)
+    cached = get_cached_policy_analysis("test.pdf:0")
     print(f"Cached policy: {cached}")
     
     # Test city data cache
-    test_city_data = {"city": "San Francisco", "population": 1000000}
-    cache_city_data("San Francisco", test_city_data)
-    cached_city = get_cached_city_data("San Francisco")
+    test_city_data = {"city": "New York City", "population": 8300000}
+    cache_city_data("New York City", test_city_data)
+    cached_city = get_cached_city_data("New York City")
     print(f"Cached city data: {cached_city}")
     
     # Stats

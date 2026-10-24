@@ -12,7 +12,9 @@ Streams JSON updates in real-time for frontend visualization.
 
 import os
 import json
+import random
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, Any, Generator
 from . import llm as genai
 from dotenv import load_dotenv
@@ -20,11 +22,13 @@ from dotenv import load_dotenv
 from .document_manager import get_parsed_context, get_uploaded_files
 from .policy_analysis_agent import analyze_policy_document_sync
 from .city_data_agent import collect_city_data_sync
-from .mapbox_agent import generate_map_visualization
 from .thoughts_stream_agent import emit_thought, AgentType, ThoughtType
 
 load_dotenv()
 genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+
+# Pause between streamed steps so the UI can animate them
+STEP_DELAY_SECONDS = 0.15
 
 
 def simulate_policy_impact_stream(
@@ -41,7 +45,7 @@ def simulate_policy_impact_stream(
     Args:
         policy_analysis: Policy analysis data (if None, will fetch)
         city_data: City data (if None, will fetch)
-        map_visualization: Map visualization data (if None, will fetch)
+        map_visualization: Unused by the simulation; kept for call compatibility
         simulation_type: Type of simulation (Urban Traffic, Housing, etc.)
         granularity: Macro or Micro level simulation
         time_horizon: Years to simulate (default 10)
@@ -80,11 +84,6 @@ def simulate_policy_impact_stream(
         city_name = policy_analysis.get("target_city") or "New York City"
         print(f"🏙️  Fetching city data for {city_name}...")
         city_data = collect_city_data_sync(city=city_name)
-
-    if not map_visualization:
-        print("🗺️  Fetching map visualization...")
-        map_result = generate_map_visualization(policy_data=policy_analysis or None)
-        map_visualization = map_result if map_result.get("status") == "success" else {}
 
     # Extract key information
     policy_intent = policy_analysis.get("policy_intent", "Policy implementation")
@@ -146,32 +145,23 @@ def simulate_policy_impact_stream(
         "agents": agents
     }
 
-    phase_index = 0
-    total_duration = sum(p["duration"] for p in phases)
-    elapsed_time = 0
+    # The whole run is computed up front (pure arithmetic, no I/O) and replayed
+    # below with delays, so the summary LLM call overlaps the replay instead of
+    # starting after it.
+    events = []
 
     # Simulate each phase
     for phase_index, phase in enumerate(phases):
         phase_name = phase["name"]
-        phase_duration = phase["duration"]
-        
-        emit_thought(
-            agent_type=AgentType.SIMULATION,
-            thought_type=ThoughtType.ACTION,
-            message=f"Phase {phase_index + 1}/{len(phases)}: {phase_name}",
-            metadata={"phase": phase_name, "phase_index": phase_index}
-        )
 
-        # Yield phase start
-        yield {
+        events.append({
             "type": "phase_start",
-            "timestamp": time.time(),
             "phase": phase_name,
             "phase_index": phase_index,
             "total_phases": len(phases),
             "message": f"📋 Phase {phase_index + 1}: {phase_name}",
             "description": phase["description"]
-        }
+        })
 
         # Simulate activities within this phase
         # Micro: More detailed steps, smaller incremental changes
@@ -185,7 +175,6 @@ def simulate_policy_impact_stream(
         
         for step in range(steps_per_phase):
             # Select random agent for this step
-            import random
             agent = random.choice(agents)
             
             # Generate agent activity based on granularity and policy context
@@ -196,19 +185,19 @@ def simulate_policy_impact_stream(
                     "Urban Planner": [
                         "Reviewing specific zoning code section 12.3.4 for residential density",
                         "Analyzing building permit application #2024-0456",
-                        "Coordinating with Planning Department on Mission District overlay",
-                        "Drafting site-specific development plan for 16th & Valencia",
-                        "Meeting with property owner at 1234 Market Street"
+                        "Coordinating with the Department of City Planning on the East Harlem rezoning overlay",
+                        "Drafting site-specific development plan for 125th St & Lexington Ave",
+                        "Meeting with property owner at 1234 Broadway"
                     ],
                     "Transportation Engineer": [
-                        "Modeling traffic flow at 16th & Mission intersection during rush hour",
-                        "Analyzing bike lane capacity on Valencia Street (0.5 mile segment)",
-                        "Reviewing Muni bus route 14 stop frequency at 8am-9am",
+                        "Modeling traffic flow at the 34th St & 8th Ave intersection during rush hour",
+                        "Analyzing bike lane capacity on 1st Avenue (0.5 mile segment)",
+                        "Reviewing MTA M15 bus stop frequency at 8am-9am",
                         "Calculating signal timing optimization for 5-block corridor",
                         "Assessing pedestrian crossing safety at specific intersections"
                     ],
                     "Housing Developer": [
-                        "Securing construction permit for 45-unit building at 567 Mission St",
+                        "Securing construction permit for 45-unit building at 567 W 125th St",
                         "Breaking ground on foundation for Building A, Phase 1",
                         "Coordinating with contractor for concrete pour on Tuesday",
                         "Managing project timeline: 30% complete, on schedule",
@@ -222,7 +211,7 @@ def simulate_policy_impact_stream(
                         "Evaluating investment returns: 8.2% ROI for investors"
                     ],
                     "Community Liaison": [
-                        "Conducting public meeting at Mission Community Center (45 attendees)",
+                        "Conducting public meeting at the East Harlem Community Center (45 attendees)",
                         "Gathering feedback: 23 support, 8 concerns, 14 neutral",
                         "Addressing resident concern about construction noise at 7am",
                         "Coordinating outreach: 150 door hangers distributed",
@@ -307,10 +296,8 @@ def simulate_policy_impact_stream(
                     else:
                         current_metrics[metric] = max(0, current_metrics[metric] + int(adjusted_change))
 
-            # Yield agent activity
-            yield {
+            events.append({
                 "type": "agent_activity",
-                "timestamp": time.time(),
                 "phase": phase_name,
                 "phase_index": phase_index,
                 "step": step + 1,
@@ -323,32 +310,27 @@ def simulate_policy_impact_stream(
                 "granularity": granularity,
                 "metrics": current_metrics.copy(),
                 "progress": ((phase_index * steps_per_phase + step + 1) / (len(phases) * steps_per_phase)) * 100
-            }
+            })
 
-            time.sleep(0.5)  # Small delay for streaming effect
-
-        # Yield phase completion
-        yield {
+        events.append({
             "type": "phase_complete",
-            "timestamp": time.time(),
             "phase": phase_name,
             "phase_index": phase_index,
             "message": f"✅ Phase {phase_index + 1} complete: {phase_name}",
             "metrics": current_metrics.copy(),
             "progress": ((phase_index + 1) / len(phases)) * 100
-        }
+        })
 
-        elapsed_time += phase_duration
+    def write_summary() -> str:
+        """Final summary from the LLM with full context."""
+        print("\n🤖 Generating final simulation summary...")
+        model = genai.GenerativeModel("gemini-3.5-flash-lite")
 
-    # Generate final summary using Gemini with full context
-    print("\n🤖 Generating final simulation summary...")
-    model = genai.GenerativeModel("gemini-3.5-flash-lite")
-    
-    # Adjust summary detail level based on granularity
-    detail_level = "detailed, specific" if granularity == "Micro" else "high-level, strategic"
-    summary_length = "3-4 sentences with specific numbers and locations" if granularity == "Micro" else "2-3 sentences with aggregate outcomes"
-    
-    summary_prompt = f"""
+        # Adjust summary detail level based on granularity
+        detail_level = "detailed, specific" if granularity == "Micro" else "high-level, strategic"
+        summary_length = "3-4 sentences with specific numbers and locations" if granularity == "Micro" else "2-3 sentences with aggregate outcomes"
+
+        summary_prompt = f"""
     Based on this policy simulation ({granularity} level), generate a {detail_level} summary:
 
     Policy: {policy_intent}
@@ -374,11 +356,32 @@ def simulate_policy_impact_stream(
     {'Include specific locations, numbers, and detailed impacts.' if granularity == 'Micro' else 'Focus on aggregate city-wide impacts and strategic outcomes.'}
     """
 
-    try:
-        response = model.generate_content(summary_prompt)
-        final_summary = response.text.strip()
-    except Exception as e:
-        final_summary = f"Policy simulation completed. Key changes observed in {city_name} over {time_horizon} years."
+        try:
+            response = model.generate_content(summary_prompt)
+            return response.text.strip()
+        except Exception as e:
+            print(f"⚠️  Summary generation failed: {e}")
+            return f"Policy simulation completed. Key changes observed in {city_name} over {time_horizon} years."
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        summary_future = pool.submit(write_summary)
+
+        for event in events:
+            if event["type"] == "phase_start":
+                emit_thought(
+                    agent_type=AgentType.SIMULATION,
+                    thought_type=ThoughtType.ACTION,
+                    message=f"Phase {event['phase_index'] + 1}/{len(phases)}: {event['phase']}",
+                    metadata={"phase": event["phase"], "phase_index": event["phase_index"]}
+                )
+
+            event["timestamp"] = time.time()
+            yield event
+
+            if event["type"] == "agent_activity":
+                time.sleep(STEP_DELAY_SECONDS)  # Small delay for streaming effect
+
+        final_summary = summary_future.result()
 
     # Yield final results
     yield {

@@ -8,7 +8,11 @@ This module handles:
 4. NO DUPLICATION!
 """
 
+import contextlib
+import logging
 import os
+import threading
+import time
 from . import llm as genai
 from pathlib import Path
 from dotenv import load_dotenv
@@ -20,59 +24,85 @@ load_dotenv()
 API_KEY = os.getenv("GOOGLE_API_KEY")
 genai.configure(api_key=API_KEY)
 
+# pypdf warns once per embedded font, which is thousands of lines for a big PDF
+logging.getLogger("pypdf").setLevel(logging.ERROR)
+
 # Global storage for uploaded files (shared across all agents)
 _uploaded_files: Dict[str, any] = {}
+_load_lock = threading.Lock()
 
-# The chat API rejects inline files beyond ~10MB / 100 pages, so bigger PDFs
-# are reduced to extracted text once, here, instead of on every LLM call.
+# Documents are reduced to plain text once, here, instead of shipping the raw
+# PDF with every LLM call: the API rejects requests over 50MB and text is far
+# faster. Only a small PDF with no usable text layer (a scan) goes as a file.
 MAX_INLINE_PDF_BYTES = 10 * 1024 * 1024
-MAX_INLINE_PDF_PAGES = 100
+MIN_USABLE_TEXT_CHARS = 1000
 DOC_TEXT_CHAR_LIMIT = int(os.getenv("DOC_TEXT_CHAR_LIMIT", "200000"))
+# Pages of dense vector artwork (maps, charts) take seconds each to parse and
+# hold almost no text. They exhaust this per-page budget and are skipped.
+PDF_PAGE_PARSE_BUDGET = 400_000
 
 
-def _extract_pdf_text(file_path: Path) -> tuple:
-    """Extract text from a PDF, capped at DOC_TEXT_CHAR_LIMIT. Returns (text, pages)."""
+def _extract_pdf_text(file_path: Path) -> str:
+    """Extract text from a PDF, capped at DOC_TEXT_CHAR_LIMIT."""
     try:
-        from pypdf import PdfReader
-        reader = PdfReader(file_path)
-        pages = len(reader.pages)
-        chunks, total = [], 0
-        for page in reader.pages:
-            text = page.extract_text() or ""
-            chunks.append(text)
-            total += len(text)
-            if total >= DOC_TEXT_CHAR_LIMIT:
-                break
-        return "\n".join(chunks)[:DOC_TEXT_CHAR_LIMIT], pages
+        import pypdf
+
+        limits = contextlib.nullcontext()
+        if hasattr(pypdf, "apply_configuration") and hasattr(
+            pypdf.get_configuration(), "stream_parsing_work_maximum_count"
+        ):
+            limits = pypdf.apply_configuration(stream_parsing_work_maximum_count=PDF_PAGE_PARSE_BUDGET)
+
+        chunks, total, skipped, pages_read, page_count = [], 0, 0, 0, 0
+        with limits:
+            reader = pypdf.PdfReader(file_path)
+            page_count = len(reader.pages)
+            for page in reader.pages:
+                pages_read += 1
+                try:
+                    text = page.extract_text() or ""
+                except Exception:
+                    skipped += 1
+                    continue
+                chunks.append(text)
+                total += len(text)
+                if total >= DOC_TEXT_CHAR_LIMIT:
+                    break
+
+        if skipped:
+            print(f"⚠️  Skipped {skipped} graphics-only/unreadable page(s) in {file_path.name}")
+
+        text = "\n".join(chunks)[:DOC_TEXT_CHAR_LIMIT]
+        if pages_read < page_count:
+            text += f"\n[Document truncated: text covers pages 1-{pages_read} of {page_count}]"
+        return text
     except Exception as e:
         print(f"⚠️  Text extraction failed for {file_path.name}: {e}")
-        return "", 0
+        return ""
 
 
 class InlineDocument(dict):
     """Document part usable in generate_content; keeps a .name like genai File.
 
-    Small PDFs keep their raw bytes ("data") and are sent as real files.
-    Large PDFs and other files carry extracted text ("text") instead.
+    Carries the extracted text ("text"). A small PDF without a usable text
+    layer carries its raw bytes ("data") and is sent as a real file instead.
     """
 
     def __init__(self, file_path: Path):
         super().__init__()
         file_path = Path(file_path)
         self.name = str(file_path)
+        self.mtime = file_path.stat().st_mtime
 
-        if file_path.suffix.lower() == ".pdf":
-            text, pages = _extract_pdf_text(file_path)
-            if text:
-                self["text"] = text
-            if pages <= MAX_INLINE_PDF_PAGES:
-                data = file_path.read_bytes()
-                if len(data) <= MAX_INLINE_PDF_BYTES:
-                    self.update(mime_type="application/pdf", data=data)
-            if not self:
-                self["text"] = ""  # keep it a valid part; llm layer explains the failure
-        else:
+        if file_path.suffix.lower() != ".pdf":
             self["text"] = file_path.read_text(errors="replace")[:DOC_TEXT_CHAR_LIMIT]
+            return
+
+        text = _extract_pdf_text(file_path)
+        if len(text.strip()) < MIN_USABLE_TEXT_CHARS and file_path.stat().st_size <= MAX_INLINE_PDF_BYTES:
+            self.update(mime_type="application/pdf", data=file_path.read_bytes())
+        else:
+            self["text"] = text
 
 
 # file name -> {"mtime": float, "content": str}
@@ -84,73 +114,70 @@ def get_documents_dir() -> Path:
     return Path(__file__).parent.parent / "documents"
 
 
+def _mtime(path: Path) -> float:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
 def upload_documents_to_gemini(force_refresh: bool = False) -> List[any]:
     """
-    Upload all documents to Gemini and cache them.
+    Load all documents and cache them. (Name kept from the Gemini File API
+    days; nothing is uploaded anywhere, documents are read and cached locally.)
 
     Args:
-        force_refresh: If True, re-upload even if cached
+        force_refresh: If True, re-read even if cached
 
     Returns:
-        List of uploaded Gemini file objects
+        List of document parts, most recently modified first
     """
-    global _uploaded_files
-
     documents_dir = get_documents_dir()
 
     if not documents_dir.exists():
-        print("⚠️  Documents directory does not exist")
         return []
 
-    files = [f for f in documents_dir.glob("*") if f.is_file()]
+    files = sorted(
+        (f for f in documents_dir.glob("*") if f.is_file()),
+        key=_mtime,
+        reverse=True,
+    )
 
-    if not files:
-        print("⚠️  No documents found")
-        return []
+    # One loader at a time: a second caller waits and then hits the cache
+    # instead of extracting the same PDF twice.
+    with _load_lock:
+        current = {str(f) for f in files}
+        for stale in [key for key in _uploaded_files if key not in current]:
+            del _uploaded_files[stale]
 
-    print(f"\n{'='*60}")
-    print(f"📚 DOCUMENT MANAGER: Processing {len(files)} document(s)")
-    print(f"{'='*60}\n")
+        loaded = []
+        for file_path in files:
+            file_key = str(file_path)
+            cached = _uploaded_files.get(file_key)
 
-    uploaded = []
+            if cached is not None and not force_refresh and cached.mtime == _mtime(file_path):
+                loaded.append(cached)
+                continue
 
-    for file_path in files:
-        file_key = str(file_path)
+            try:
+                started = time.time()
+                document = InlineDocument(file_path)
+                _uploaded_files[file_key] = document
+                loaded.append(document)
+                print(f"✅ Loaded {file_path.name} in {time.time() - started:.1f}s")
+            except Exception as e:
+                print(f"❌ Error loading {file_path.name}: {e}")
 
-        # Use cached version unless force refresh
-        if file_key in _uploaded_files and not force_refresh:
-            print(f"✓ Using cached: {file_path.name}")
-            uploaded.append(_uploaded_files[file_key])
-            continue
-
-        try:
-            print(f"⬆️  Uploading: {file_path.name}")
-            # Send PDF inline instead of genai.upload_file: the File API's REST
-            # discovery endpoint rejects new "AQ." format API keys.
-            uploaded_file = InlineDocument(file_path)
-            _uploaded_files[file_key] = uploaded_file
-            uploaded.append(uploaded_file)
-            print(f"✅ Loaded inline: {file_path.name}")
-
-        except Exception as e:
-            print(f"❌ Error uploading {file_path.name}: {e}")
-
-    print(f"\n✓ Total uploaded files: {len(uploaded)}")
-    print(f"{'='*60}\n")
-
-    return uploaded
+        return loaded
 
 
 def get_uploaded_files() -> List[any]:
-    """Get all uploaded files (uploads if not cached)."""
-    if not _uploaded_files:
-        return upload_documents_to_gemini()
-    return list(_uploaded_files.values())
+    """Get all uploaded files (loads any that are not cached yet)."""
+    return upload_documents_to_gemini()
 
 
 def _file_mtime(file_name: str) -> float:
-    path = get_documents_dir() / file_name
-    return path.stat().st_mtime if path.exists() else 0.0
+    return _mtime(get_documents_dir() / file_name)
 
 
 def set_parsed_context(file_name: str, context: str):
@@ -173,7 +200,7 @@ def get_parsed_context() -> str:
 
     return "\n\n".join([
         f"=== {name} ===\n{entry['content']}"
-        for name, entry in _parsed_context.items()
+        for name, entry in list(_parsed_context.items())
     ])
 
 
@@ -192,13 +219,11 @@ def get_all_context() -> str:
 
 
 def refresh_all():
-    """Reload documents; keep parsed context for files that haven't changed."""
-    _uploaded_files.clear()
+    """Pick up new or changed documents; drop parsed context that went stale."""
     for name in list(_parsed_context):
         if _parsed_context[name]["mtime"] != _file_mtime(name):
             del _parsed_context[name]
-    print("🔄 Reloaded documents (kept parsed context for unchanged files)")
-    return upload_documents_to_gemini(force_refresh=True)
+    return upload_documents_to_gemini()
 
 
 def clear_documents():
@@ -208,7 +233,7 @@ def clear_documents():
     if documents_dir.exists():
         for file_path in documents_dir.glob("*"):
             if file_path.is_file():
-                file_path.unlink()
+                file_path.unlink(missing_ok=True)
                 removed.append(file_path.name)
     _uploaded_files.clear()
     _parsed_context.clear()
