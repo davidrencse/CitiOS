@@ -6,19 +6,32 @@ CitiOS is a local urban-planning workspace for policy PDFs, geographic context, 
 
 Built with Next.js, FastAPI, LangGraph, OpenAI, Mapbox GL, and Three.js.
 
-## A look inside
+## Example run: NYC's City of Yes for Housing Opportunity
 
-### First-run setup
+We ran New York City's [City of Yes for Housing Opportunity final plan](https://www.nyc.gov/assets/planning/download/pdf/plans-studies/city-of-yes/housing-opportunity/city-of-yes-for-housing-opportunity_final-plan.pdf) (NYC Department of City Planning) through CitiOS, with the city set to New York City.
 
-![CitiOS first-run connection setup for OpenAI and Mapbox](docs/images/setup.png)
+### The map
 
-Add your keys in the app, or choose **Explore without keys**. Saved connections can be updated from **Settings** in the workspace.
+![CitiOS map of New York City after analyzing the City of Yes housing plan](docs/images/nyc-map.png)
 
-### Policy workspace
+After the upload, CitiOS places the policy on a live Mapbox map of the city. It shows a grid of analysis zones, public-sentiment markers for each area, and a 15-minute driving isochrone around the core.
 
-![CitiOS policy workspace with simulation controls and map setup](docs/images/workspace.png)
+### What the analysis found
 
-The workspace brings document upload, simulation settings, policy analysis, and chat together. This screenshot shows exploration without a Mapbox token; live maps require configuration.
+![CitiOS policy analysis of the City of Yes plan](docs/images/nyc-analysis.png)
+
+The analysis pulled these points from the PDF:
+
+- **Housing:** about 82,000 new homes over 15 years, including about 20,000 affordable units through the Universal Affordability Preference.
+- **Investment:** a $5 billion commitment to infrastructure and housing.
+- **Zoning:** legalizes "missing middle" housing in low-density neighborhoods and rolls back parking mandates to encourage transit use.
+- **Intent:** address the housing crisis by allowing more housing in every neighborhood, improving affordability and advancing fair housing.
+
+### Simulation results
+
+![CitiOS housing simulation results for the City of Yes plan](docs/images/nyc-simulation.png)
+
+A Housing-focused, macro-scale simulation had agents for housing development, transportation, economics, environment and community outreach work through the plan. The model projected GDP growth near 4%, better affordability than the baseline, lower congestion and higher public satisfaction. These outputs are illustrative model estimates, not forecasts; see [Current boundaries](#current-boundaries).
 
 ### Custom agents
 
