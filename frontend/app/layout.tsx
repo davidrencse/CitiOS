@@ -4,8 +4,8 @@ import './globals.css';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
 export const metadata: Metadata = {
-  title: 'URBAN - Policy Simulation Platform',
-  description: 'AI-Powered Policy Simulation Platform',
+  title: 'CitiOS - Policy Simulation Workspace',
+  description: 'Explore urban policy documents, geographic impacts, and stakeholder perspectives.',
 };
 
 export default function RootLayout({

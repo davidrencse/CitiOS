@@ -24,7 +24,7 @@ load_dotenv()
 MAPBOX_ACCESS_TOKEN = os.getenv("MAPBOX_ACCESS_TOKEN")
 
 if not MAPBOX_ACCESS_TOKEN:
-    print("�  WARNING: MAPBOX_ACCESS_TOKEN not found in .env")
+    print("Mapbox is not configured yet. Add a public token in Settings.")
 
 # ============================================================================
 # GEOCODING TOOLS

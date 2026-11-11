@@ -6,16 +6,17 @@ import { MapPin, Zap, Play } from 'lucide-react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
-const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
+import { useConnectionSettings } from '../hooks/useConnectionSettings';
 
 export function HomePage() {
+  const { mapbox_token: MAPBOX_TOKEN } = useConnectionSettings();
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const rotationRef = useRef(0);
 
   useEffect(() => {
-    if (!mapContainer.current || map.current) return;
+    if (!MAPBOX_TOKEN || !mapContainer.current || map.current) return;
 
     mapboxgl.accessToken = MAPBOX_TOKEN;
 
@@ -125,7 +126,7 @@ export function HomePage() {
         map.current = null;
       }
     };
-  }, []);
+  }, [MAPBOX_TOKEN]);
 
   return (
     <div className="relative min-h-screen bg-black overflow-hidden">

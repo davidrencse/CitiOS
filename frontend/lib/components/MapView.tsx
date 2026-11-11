@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Map, { Source, Layer, NavigationControl } from 'react-map-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
-const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
+import { useConnectionSettings } from '../hooks/useConnectionSettings';
 
 interface MapViewProps {
   city: string;
@@ -11,20 +11,14 @@ interface MapViewProps {
 }
 
 export function MapView({ city, layers, simulationData }: MapViewProps) {
+  const { mapbox_token: MAPBOX_TOKEN } = useConnectionSettings();
   const [viewport, setViewport] = useState({
     longitude: -73.9857, // Midtown Manhattan, NYC
     latitude: 40.7484,
     zoom: 12,
   });
 
-  useEffect(() => {
-    // Geocode city when it changes
-    if (city) {
-      geocodeCity(city);
-    }
-  }, [city]);
-
-  const geocodeCity = async (cityName: string) => {
+  const geocodeCity = useCallback(async (cityName: string) => {
     try {
       const response = await fetch(
         `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(cityName)}.json?access_token=${MAPBOX_TOKEN}&limit=1`
@@ -42,7 +36,11 @@ export function MapView({ city, layers, simulationData }: MapViewProps) {
     } catch (error) {
       console.error('Geocoding error:', error);
     }
-  };
+  }, [MAPBOX_TOKEN]);
+
+  useEffect(() => {
+    if (city && MAPBOX_TOKEN) geocodeCity(city);
+  }, [city, MAPBOX_TOKEN, geocodeCity]);
 
   if (!MAPBOX_TOKEN) {
     return (
@@ -50,7 +48,7 @@ export function MapView({ city, layers, simulationData }: MapViewProps) {
         <div className="text-center">
           <p className="text-gray-600 mb-2">Mapbox token not configured</p>
           <p className="text-sm text-gray-500">
-            Set VITE_MAPBOX_TOKEN in your .env file
+            Add a public Mapbox token in Settings.
           </p>
         </div>
       </div>

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Play, Upload, MapPin, Send, Users, Building2, Car, TrendingUp, Zap, X, Check, FileText, Trash2, BarChart3, ChevronDown, MessageSquare } from 'lucide-react';
 import { DynamicSimulationMap } from '../components/DynamicSimulationMap';
 import { ConsensusButton } from '../components/ConsensusButton';
+import { useConnectionSettings } from '../hooks/useConnectionSettings';
 import { simulationsService, policyDocsService } from '../services/storage';
 
 type StepState = 'pending' | 'active' | 'done' | 'error';
@@ -26,6 +27,7 @@ const formatCount = (n: number) =>
   n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `${Math.round(n / 1_000)}K` : `${n}`;
 
 export function SimulationsPage() {
+  const { openSettings } = useConnectionSettings();
   const [city, setCity] = useState('');
   const [runningSimulation, setRunningSimulation] = useState<string | null>(null);
   const [simulationResults, setSimulationResults] = useState<any>(null);
@@ -749,7 +751,7 @@ export function SimulationsPage() {
       {/* Top bar */}
       <header className="relative z-50 flex h-12 shrink-0 items-center gap-4 border-b border-zinc-800 bg-zinc-950 px-4">
         <Link href="/" className="text-[13px] font-semibold tracking-[0.18em] text-zinc-100 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400">
-          URBAN
+          CitiOS
         </Link>
         <div className="h-5 w-px bg-zinc-800" aria-hidden />
         <label className="relative flex items-center">
@@ -765,6 +767,7 @@ export function SimulationsPage() {
         </label>
 
         <nav className="ml-auto flex items-center gap-1" aria-label="Workspace">
+          <button type="button" onClick={openSettings} className="inline-flex h-8 items-center rounded-md px-3 text-[13px] text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400">Settings</button>
           <Link href="/agents" className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-[13px] text-zinc-400 transition-colors hover:bg-zinc-900 hover:text-zinc-100">
             <Zap className="h-3.5 w-3.5" aria-hidden /> Agents
           </Link>

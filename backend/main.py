@@ -1,3 +1,11 @@
+import sys
+
+# Windows consoles and redirected logs may default to cp1252. Agent status
+# messages contain Unicode; logging must not crash startup or requests.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 from fastapi import BackgroundTasks, FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -5,6 +13,7 @@ from pydantic import BaseModel
 from pathlib import Path
 import shutil
 import json
+from settings import LOCAL_ORIGINS, router as settings_router
 from simulation_agents.orchestrate import orchestrate
 from simulation_agents.simple_chat_agent import refresh_documents
 from simulation_agents.create_agent import (
@@ -18,11 +27,12 @@ from simulation_agents.create_agent import (
 )
 
 app = FastAPI(title="Urban Planning Simulation API")
+app.include_router(settings_router)
 
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=sorted(LOCAL_ORIGINS),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

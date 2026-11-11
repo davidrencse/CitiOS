@@ -3,7 +3,7 @@ import mapboxgl from 'mapbox-gl';
 import { Activity } from 'lucide-react';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
-const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
+import { useConnectionSettings } from '../hooks/useConnectionSettings';
 
 interface EnhancedMapViewProps {
   city: string;
@@ -12,12 +12,13 @@ interface EnhancedMapViewProps {
 }
 
 export function EnhancedMapView({ city, layers, simulationData }: EnhancedMapViewProps) {
+  const { mapbox_token: MAPBOX_TOKEN } = useConnectionSettings();
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
 
   useEffect(() => {
-    if (!mapContainer.current || map.current) return;
+    if (!MAPBOX_TOKEN || !mapContainer.current || map.current) return;
 
     mapboxgl.accessToken = MAPBOX_TOKEN;
 
@@ -101,8 +102,9 @@ export function EnhancedMapView({ city, layers, simulationData }: EnhancedMapVie
         map.current.remove();
         map.current = null;
       }
+      setMapLoaded(false);
     };
-  }, []);
+  }, [MAPBOX_TOKEN]);
 
   // Geocode and fly to city when it changes
   useEffect(() => {
@@ -125,7 +127,7 @@ export function EnhancedMapView({ city, layers, simulationData }: EnhancedMapVie
         }
       })
       .catch(console.error);
-  }, [city, mapLoaded]);
+  }, [city, mapLoaded, MAPBOX_TOKEN]);
 
   // DYNAMICALLY UPDATE MAP BASED ON SIMULATION RESULTS
   useEffect(() => {

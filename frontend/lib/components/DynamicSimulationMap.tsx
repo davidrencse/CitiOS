@@ -5,8 +5,7 @@ import mapboxgl from 'mapbox-gl';
 import { Activity, Layers, Box, Circle, Hammer } from 'lucide-react';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { createThreeImpactLayer, pointsFromLayers } from './threeImpactLayer';
-
-const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
+import { useConnectionSettings } from '../hooks/useConnectionSettings';
 
 interface DynamicSimulationMapProps {
   city: string;
@@ -20,6 +19,7 @@ interface DynamicSimulationMapProps {
 }
 
 export function DynamicSimulationMap({ city, simulationData, messages, simulationId, is3D: externalIs3D, onToggle3D, mapVisualization }: DynamicSimulationMapProps) {
+  const { mapbox_token: MAPBOX_TOKEN, openSettings } = useConnectionSettings();
   const threeLayer = useRef<ReturnType<typeof createThreeImpactLayer> | null>(null);
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
@@ -37,7 +37,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
   // Initialize map
   useEffect(() => {
     if (typeof window === 'undefined') return; // Only run on client side
-    if (!mapContainer.current || map.current) return;
+    if (!MAPBOX_TOKEN || !mapContainer.current || map.current) return;
 
     try {
       mapboxgl.accessToken = MAPBOX_TOKEN;
@@ -166,8 +166,10 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
         map.current.remove();
         map.current = null;
       }
+      threeLayer.current = null;
+      setMapLoaded(false);
     };
-  }, []);
+  }, [MAPBOX_TOKEN]);
 
   // Geocode and fly to city
   useEffect(() => {
@@ -190,7 +192,7 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
         }
       })
       .catch(console.error);
-  }, [city, mapLoaded]);
+  }, [city, mapLoaded, MAPBOX_TOKEN]);
 
   // RENDER BACKEND MAP LAYERS from Mapbox Agent
   useEffect(() => {
@@ -1330,8 +1332,9 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
     return (
       <div className="flex items-center justify-center h-full bg-neutral-950">
         <div className="text-center p-8 bg-neutral-900 border border-neutral-700 rounded-lg text-neutral-100">
-          <h3 className="text-xl font-bold mb-2">Mapbox Token Required</h3>
-          <p className="text-neutral-400">Set NEXT_PUBLIC_MAPBOX_TOKEN in frontend/.env.local</p>
+          <h3 className="text-xl font-medium mb-2">Connect your city map</h3>
+          <p className="max-w-xs text-sm leading-6 text-neutral-400">Add a Mapbox public token to explore the city and its policy layers.</p>
+          <button type="button" onClick={openSettings} className="mt-5 rounded-md bg-neutral-100 px-4 py-2.5 text-sm font-medium text-neutral-950 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-neutral-900">Open settings</button>
         </div>
       </div>
     );
