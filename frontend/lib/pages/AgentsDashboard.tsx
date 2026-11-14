@@ -85,7 +85,7 @@ export function AgentsDashboard() {
               className="flex items-center gap-3 text-white/80 hover:text-white transition"
             >
               <ArrowLeft className="w-5 h-5" />
-              <span>Back to Home</span>
+              <span>Workspace</span>
             </Link>
 
             <button
