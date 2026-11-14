@@ -15,7 +15,7 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      content: "🎯 I can modify the map in real-time!\n\nTry commands like:\n\n🏗️ BUILD:\n• \"Build a 50-story tower at Salesforce Plaza\"\n• \"Add 300 housing units at 16th & Mission\"\n• \"Construct apartment building on Market St\"\n\n💥 DESTROY:\n• \"Demolish Salesforce Tower\"\n• \"Remove the building at coordinates -122.39, 37.78\"\n• \"Destroy all buildings in Financial District\"\n\n🎨 VISUALIZE:\n• \"Show traffic congestion on Bay Bridge\"\n• \"Highlight Mission District\"\n• \"Show me a heatmap of housing density\"\n\n📍 ANALYZE:\n• \"What's the impact of removing parking on Valencia?\"\n• \"How would 1000 new units affect traffic?\""
+      content: "I can modify the map in real-time!\n\nTry commands like:\n\nBUILD:\n• \"Build a 50-story tower at Salesforce Plaza\"\n• \"Add 300 housing units at 16th & Mission\"\n• \"Construct apartment building on Market St\"\n\nDESTROY:\n• \"Demolish Salesforce Tower\"\n• \"Remove the building at coordinates -122.39, 37.78\"\n• \"Destroy all buildings in Financial District\"\n\nVISUALIZE:\n• \"Show traffic congestion on Bay Bridge\"\n• \"Highlight Mission District\"\n• \"Show me a heatmap of housing density\"\n\nANALYZE:\n• \"What's the impact of removing parking on Valencia?\"\n• \"How would 1000 new units affect traffic?\""
     }
   ]);
   const [input, setInput] = useState('');
@@ -43,7 +43,7 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
         height: height,
         location: location,
         units: Math.floor(height * 8), // ~8 units per floor
-        response: `🏗️ BUILDING ${height}-STORY STRUCTURE at ${location}!\n\nConstruction Details:\n• Height: ${height} stories (${height * 4}m)\n• Units: ~${Math.floor(height * 8)} residential\n• Impact: +${(height / 10).toFixed(1)}% housing supply\n• Construction time: ${Math.floor(height / 5)} months\n\n✅ Watch the building RISE from the ground!`
+        response: `BUILDING ${height}-STORY STRUCTURE at ${location}!\n\nConstruction Details:\n• Height: ${height} stories (${height * 4}m)\n• Units: ~${Math.floor(height * 8)} residential\n• Impact: +${(height / 10).toFixed(1)}% housing supply\n• Construction time: ${Math.floor(height / 5)} months\n\nWatch the building RISE from the ground!`
       };
     }
     
@@ -54,21 +54,21 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
           type: 'demolish-specific',
           target: 'Salesforce Tower',
           coordinates: [-122.3970, 37.7897],
-          response: `💥 DEMOLISHING SALESFORCE TOWER!\n\nDemolition Process:\n• 61 stories will collapse\n• 1.4 million sq ft removed\n• 6,000 workers displaced\n• 10-second demolition sequence\n\n⚠️ Watch the tower SINK and FADE away!`
+          response: `DEMOLISHING SALESFORCE TOWER!\n\nDemolition Process:\n• 61 stories will collapse\n• 1.4 million sq ft removed\n• 6,000 workers displaced\n• 10-second demolition sequence\n\nWatch the tower SINK and FADE away!`
         };
       } else if (lower.includes('financial district') || lower.includes('downtown')) {
         return {
           type: 'demolish-area',
           area: 'Financial District',
           coordinates: [-122.3965, 37.7893],
-          response: `💥 MASS DEMOLITION: Financial District!\n\n⚠️ WARNING: Large-scale demolition:\n• ~50 buildings targeted\n• Downtown core cleared\n• Major economic impact\n• Clearance for redevelopment\n\n🎬 Watch the entire district collapse!`
+          response: `MASS DEMOLITION: Financial District!\n\nWARNING: Large-scale demolition:\n• ~50 buildings targeted\n• Downtown core cleared\n• Major economic impact\n• Clearance for redevelopment\n\nWatch the entire district collapse!`
         };
       } else {
         const location = extractLocation(userInput) || extractStreet(userInput);
         return {
           type: 'demolish-area',
           target: location || 'selected area',
-          response: `💥 Demolishing buildings ${location ? `in ${location}` : 'in target area'}!\n\nDemolition Impact:\n• ~5-10 structures removed\n• Displacement analysis ongoing\n• Site prepared for new development\n\n🎬 Watch buildings disappear!`
+          response: `Demolishing buildings ${location ? `in ${location}` : 'in target area'}!\n\nDemolition Impact:\n• ~5-10 structures removed\n• Displacement analysis ongoing\n• Site prepared for new development\n\nWatch buildings disappear!`
         };
       }
     }
@@ -79,7 +79,7 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
       return {
         type: 'analyze-traffic',
         street: street,
-        response: `🚗 TRAFFIC ANALYSIS: ${street}\n\nCurrent Conditions:\n• Congestion Level: 45% (Moderate)\n• Average Speed: 18 mph\n• Peak bottleneck: 4th St intersection\n• Suggested: Add transit lane\n\n🎨 Highlighting roads with traffic overlay...`
+        response: `TRAFFIC ANALYSIS: ${street}\n\nCurrent Conditions:\n• Congestion Level: 45% (Moderate)\n• Average Speed: 18 mph\n• Peak bottleneck: 4th St intersection\n• Suggested: Add transit lane\n\nHighlighting roads with traffic overlay...`
       };
     }
     
@@ -89,7 +89,7 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
       return {
         type: 'highlight-area',
         location: location || 'city center',
-        response: `📍 HIGHLIGHTING: ${location || 'City Center'}\n\nArea Overview:\n• Population: ~45,000\n• Housing density: High\n• Transit access: Excellent\n• Development potential: Medium\n\n🎨 Glowing zone applied to map!`
+        response: `HIGHLIGHTING: ${location || 'City Center'}\n\nArea Overview:\n• Population: ~45,000\n• Housing density: High\n• Transit access: Excellent\n• Development potential: Medium\n\nGlowing zone applied to map!`
       };
     }
 
@@ -98,14 +98,14 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
       return {
         type: 'show-heatmap',
         metric: lower.includes('housing') ? 'housing' : lower.includes('traffic') ? 'traffic' : 'impact',
-        response: `🔥 GENERATING HEATMAP!\n\nShowing ${lower.includes('housing') ? 'housing density' : lower.includes('traffic') ? 'traffic flow' : 'policy impact'} zones:\n\n🟢 Green = High impact/density\n🟡 Yellow = Medium\n🟠 Orange = Low\n🔴 Red = Minimal\n\n🎨 Colorful zones now visible on map!`
+        response: `GENERATING HEATMAP!\n\nShowing ${lower.includes('housing') ? 'housing density' : lower.includes('traffic') ? 'traffic flow' : 'policy impact'} zones:\n\nGreen = High impact/density\nYellow = Medium\nOrange = Low\nRed = Minimal\n\nColorful zones now visible on map!`
       };
     }
 
     // DEFAULT - Generic analysis
     return {
       type: 'analyze',
-      response: `🤔 I can help with that!\n\nI understand you want to explore: "${userInput}"\n\nI can:\n🏗️ Build new structures\n💥 Demolish buildings  \n🚗 Analyze traffic\n📍 Highlight areas\n🔥 Show heatmaps\n\nTry being more specific with:\n• Locations (Mission, SOMA, etc)\n• Actions (build, demolish, show)\n• Numbers (500 units, 40 stories)`
+      response: `I can help with that!\n\nI understand you want to explore: "${userInput}"\n\nI can:\nBuild new structures\nDemolish buildings  \nAnalyze traffic\nHighlight areas\nShow heatmaps\n\nTry being more specific with:\n• Locations (Mission, SOMA, etc)\n• Actions (build, demolish, show)\n• Numbers (500 units, 40 stories)`
     };
   };
 
@@ -162,7 +162,7 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
       console.error('Chat error:', error);
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: '❌ Error processing command. Please try again!'
+        content: 'Error processing command. Please try again!'
       }]);
     } finally {
       setLoading(false);
@@ -172,8 +172,8 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
   return (
     <div className="absolute left-0 top-0 bottom-0 w-[400px] z-30 flex flex-col">
       <div className="relative h-full">
-        <div className="absolute -inset-0.5 bg-white text-neutral-950 blur-xl opacity-50"></div>
-        <div className="relative h-full bg-black/95 backdrop-blur-3xl border-r-2 border-white/20 flex flex-col shadow-2xl">
+        <div className="absolute -inset-0.5 bg-white text-neutral-950 hidden opacity-50"></div>
+        <div className="relative h-full bg-black/95 border-r-2 border-white/20 flex flex-col shadow-2xl">
           
           {/* Header */}
           <div className="px-6 py-5 bg-white/[0.04] border-b border-white/20">
@@ -239,9 +239,9 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
               <div className="flex justify-start">
                 <div className="bg-white/10 border border-white/20 rounded-2xl px-4 py-3">
                   <div className="flex gap-2">
-                    <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce"></div>
-                    <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                    <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                    <div className="w-2 h-2 bg-neutral-400 rounded-full "></div>
+                    <div className="w-2 h-2 bg-neutral-400 rounded-full " style={{ animationDelay: '0.1s' }}></div>
+                    <div className="w-2 h-2 bg-zinc-800 rounded-full " style={{ animationDelay: '0.2s' }}></div>
                   </div>
                 </div>
               </div>

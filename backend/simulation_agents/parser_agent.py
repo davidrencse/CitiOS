@@ -6,7 +6,7 @@ Stores parsed context back in document_manager for other agents to use.
 """
 
 import os
-import google.generativeai as genai
+from . import llm as genai
 from pathlib import Path
 from dotenv import load_dotenv
 from .document_manager import upload_documents_to_gemini, set_parsed_context, get_documents_dir

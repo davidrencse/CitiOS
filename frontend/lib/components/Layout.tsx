@@ -17,11 +17,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+    <div className="flex h-screen bg-zinc-900">
       {/* Stunning Sidebar */}
-      <aside className="w-64 bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 border-r border-white/10 flex flex-col shadow-2xl">
+      <aside className="w-64 bg-zinc-900 border-r border-white/10 flex flex-col shadow-2xl">
         <div className="p-6 border-b border-white/10">
-          <div className="bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 text-transparent bg-clip-text">
+          <div className="bg-zinc-900 text-transparent bg-clip-text">
             <h1 className="text-3xl font-black tracking-tight">URBAN</h1>
           </div>
           <p className="text-sm text-gray-400 mt-2 font-medium">AI Policy Simulator</p>
@@ -39,7 +39,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 className={clsx(
                   'group flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300',
                   isActive
-                    ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg scale-105'
+                    ? 'bg-zinc-900 text-white shadow-lg scale-105'
                     : 'text-gray-300 hover:bg-white/10 hover:text-white'
                 )}
               >

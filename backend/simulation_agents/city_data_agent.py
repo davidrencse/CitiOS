@@ -5,7 +5,7 @@ Collects: Population, Housing Units, Traffic Flow, GDP Growth
 
 import os
 from typing import Dict, Any, Generator
-import google.generativeai as genai
+from . import llm as genai
 from dotenv import load_dotenv
 import requests
 import json

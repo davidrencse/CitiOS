@@ -150,6 +150,22 @@ export function createThreeImpactLayer(id = 'three-impact') {
     materials.length = 0;
   }
 
+  // Reused per-frame scratch objects (avoid allocating in the render loop)
+  const projMatrix = new THREE.Matrix4();
+  const originMatrix = new THREE.Matrix4();
+  const originScaleVec = new THREE.Vector3();
+
+  // Self-driven animation frames are capped near 30fps and only requested while
+  // beacons exist, so an idle map stops re-rendering entirely.
+  let repaintTimer: ReturnType<typeof setTimeout> | null = null;
+  function queueRepaint() {
+    if (repaintTimer !== null) return;
+    repaintTimer = setTimeout(() => {
+      repaintTimer = null;
+      map?.triggerRepaint();
+    }, 33);
+  }
+
   function setPoints(points: ImpactPoint[]) {
     clear();
     if (!points.length) return;
@@ -218,6 +234,10 @@ export function createThreeImpactLayer(id = 'three-impact') {
       m.on('moveend', reanchor);
     },
     onRemove() {
+      if (repaintTimer !== null) {
+        clearTimeout(repaintTimer);
+        repaintTimer = null;
+      }
       map?.off('moveend', reanchor);
       clear();
       moteGeo.dispose();
@@ -233,14 +253,14 @@ export function createThreeImpactLayer(id = 'three-impact') {
       for (const mat of materials) mat.uniforms.uTime.value = t;
       moteMat.uniforms.uTime.value = t;
 
-      const m = new THREE.Matrix4().fromArray(matrix as unknown as number[]);
-      const l = new THREE.Matrix4()
+      projMatrix.fromArray(matrix as unknown as number[]);
+      originMatrix
         .makeTranslation(origin.x, origin.y, origin.z)
-        .scale(new THREE.Vector3(scale, -scale, scale));
-      camera.projectionMatrix = m.multiply(l);
+        .scale(originScaleVec.set(scale, -scale, scale));
+      camera.projectionMatrix = projMatrix.multiply(originMatrix);
       renderer.resetState();
       renderer.render(scene, camera);
-      if (!reduceMotion) map.triggerRepaint();
+      if (!reduceMotion && materials.length > 0) queueRepaint();
     },
   };
 

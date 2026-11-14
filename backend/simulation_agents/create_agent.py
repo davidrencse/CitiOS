@@ -14,7 +14,7 @@ When chatting with an agent:
 import os
 from dotenv import load_dotenv
 from typing import Generator, Dict, List, Optional
-import google.generativeai as genai
+from . import llm as genai
 from .document_manager import get_parsed_context, get_uploaded_files
 import uuid
 from datetime import datetime

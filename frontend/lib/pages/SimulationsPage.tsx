@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { Play, Upload, MapPin, Send, Users, Building2, Car, TrendingUp, Zap, Map as MapIcon, X, FileText, Trash2, BarChart3 } from 'lucide-react';
+import { Play, Upload, MapPin, Send, Users, Building2, Car, TrendingUp, Zap, X, FileText, Trash2, BarChart3, ChevronDown, MessageSquare } from 'lucide-react';
 import { DynamicSimulationMap } from '../components/DynamicSimulationMap';
 import { simulationsService, policyDocsService } from '../services/storage';
 
@@ -45,7 +45,7 @@ export function SimulationsPage() {
   const [chatMessages, setChatMessages] = useState<any[]>([
     {
       role: 'assistant',
-      content: "👋 Hi! I can help you visualize policy impacts on the map. Try asking:\n\n• \"Show me traffic on King Street\"\n• \"Add 500 housing units in Mission District\"\n• \"Demolish Salesforce Tower\"\n• \"What happens if we remove parking on 16th St?\"\n• \"Highlight the Tenderloin area\""
+      content: "Hi! I can help you visualize policy impacts on the map. Try asking:\n\n• \"Show me traffic on King Street\"\n• \"Add 500 housing units in Mission District\"\n• \"Demolish Salesforce Tower\"\n• \"What happens if we remove parking on 16th St?\"\n• \"Highlight the Tenderloin area\""
     }
   ]);
   const [chatInput, setChatInput] = useState('');
@@ -73,7 +73,7 @@ export function SimulationsPage() {
         if (state.mapVisualization) setMapVisualization(state.mapVisualization);
         if (state.simulationFocus) setSimulationFocus(state.simulationFocus);
         if (state.perspectiveMode) setPerspectiveMode(state.perspectiveMode);
-        console.log('✅ Restored state from localStorage');
+        console.log('Restored state from localStorage');
       }
     } catch (e) {
       console.error('Error loading persisted state:', e);
@@ -105,7 +105,7 @@ export function SimulationsPage() {
 
   // Clear persisted state function
   const clearPersistedState = async () => {
-    if (confirm('⚠️ Are you sure you want to clear all persisted data? This will reset everything to a fresh state.')) {
+    if (confirm('Are you sure you want to clear all persisted data? This will reset everything to a fresh state.')) {
       try {
         // Clear localStorage
         localStorage.removeItem(STORAGE_KEY);
@@ -126,16 +126,16 @@ export function SimulationsPage() {
         
         // Clear backend cache
         try {
-          await fetch('http://localhost:8000/simulation/cache/clear', {
+          await fetch('/backend/simulation/cache/clear', {
             method: 'DELETE',
           });
-          console.log('✅ Backend cache cleared');
+          console.log('Backend cache cleared');
         } catch (e) {
           console.error('Error clearing backend cache:', e);
         }
         
-        alert('✅ All persisted data cleared!');
-        console.log('✅ All state cleared');
+        alert('All persisted data cleared!');
+        console.log('All state cleared');
       } catch (e) {
         console.error('Error clearing state:', e);
         alert('Failed to clear state');
@@ -150,7 +150,7 @@ export function SimulationsPage() {
     setLoadingCityData(true);
     try {
       const targetCity = cityName || city.split(',')[0]; // Extract city name (e.g., "San Francisco" from "San Francisco, CA")
-      console.log('🏙️ Fetching city data for:', targetCity);
+      console.log('Fetching city data for:', targetCity);
 
       const response = await fetch('/api?endpoint=orchestrate', {
         method: 'POST',
@@ -169,10 +169,10 @@ export function SimulationsPage() {
       }
 
       const data = await response.json();
-      console.log('✅ City data received:', data);
-      console.log('📊 Report preview:', data.report?.substring(0, 500));
-      console.log('🏙️ City extracted:', data.city);
-      console.log('📦 Raw data:', data.raw_data);
+      console.log('City data received:', data);
+      console.log('Report preview:', data.report?.substring(0, 500));
+      console.log('City extracted:', data.city);
+      console.log('Raw data:', data.raw_data);
       setCityData(data);
 
       // Populate city search bar with extracted city name
@@ -180,7 +180,7 @@ export function SimulationsPage() {
         setCity(data.city);
       }
     } catch (error) {
-      console.error('❌ Error fetching city data:', error);
+      console.error('Error fetching city data:', error);
     } finally {
       setLoadingCityData(false);
     }
@@ -189,7 +189,7 @@ export function SimulationsPage() {
   const fetchPolicyAnalysis = async (fileName?: string) => {
     setLoadingPolicyAnalysis(true);
     try {
-      console.log('📄 Fetching policy analysis...');
+      console.log('Fetching policy analysis...');
 
       const response = await fetch('/api?endpoint=orchestrate', {
         method: 'POST',
@@ -208,10 +208,10 @@ export function SimulationsPage() {
       }
 
       const data = await response.json();
-      console.log('✅ Policy analysis received:', data);
+      console.log('Policy analysis received:', data);
       setPolicyAnalysis(data);
     } catch (error) {
-      console.error('❌ Error fetching policy analysis:', error);
+      console.error('Error fetching policy analysis:', error);
     } finally {
       setLoadingPolicyAnalysis(false);
     }
@@ -220,7 +220,7 @@ export function SimulationsPage() {
   const fetchMapVisualization = async () => {
     setLoadingMapVisualization(true);
     try {
-      console.log('🗺️  Fetching map visualization...');
+      console.log(' Fetching map visualization...');
 
       const response = await fetch('/api?endpoint=orchestrate', {
         method: 'POST',
@@ -238,9 +238,9 @@ export function SimulationsPage() {
       }
 
       const data = await response.json();
-      console.log('✅ Map visualization received:', data);
-      console.log('🗺️  Layers generated:', Object.keys(data.layers || {}));
-      console.log('📊 Total features:', data.metadata?.total_features);
+      console.log('Map visualization received:', data);
+      console.log(' Layers generated:', Object.keys(data.layers || {}));
+      console.log('Total features:', data.metadata?.total_features);
 
       setMapVisualization(data);
 
@@ -249,7 +249,7 @@ export function SimulationsPage() {
         setCity(data.city);
       }
     } catch (error) {
-      console.error('❌ Error fetching map visualization:', error);
+      console.error('Error fetching map visualization:', error);
     } finally {
       setLoadingMapVisualization(false);
     }
@@ -278,7 +278,7 @@ export function SimulationsPage() {
         setAgentThoughts(data.thoughts);
       }
     } catch (error) {
-      console.error('❌ Error fetching thoughts stream:', error);
+      console.error('Error fetching thoughts stream:', error);
     }
   };
 
@@ -335,22 +335,22 @@ export function SimulationsPage() {
 
 
   const handleChatSend = async () => {
-    console.log('🚀 handleChatSend called');
+    console.log('handleChatSend called');
 
     if (!chatInput.trim() || chatLoading) {
-      console.log('❌ Blocked: empty input or loading');
+      console.log('Blocked: empty input or loading');
       return;
     }
 
     const userMessage = chatInput.trim();
-    console.log('📤 Sending message:', userMessage);
+    console.log('Sending message:', userMessage);
 
     setChatInput('');
     setChatMessages(prev => [...prev, { role: 'user', content: userMessage }]);
     setChatLoading(true);
 
     try {
-      console.log('🔄 Calling API...');
+      console.log('Calling API...');
 
       // Call the backend API with streaming
       const response = await fetch('/api?endpoint=chat', {
@@ -364,7 +364,7 @@ export function SimulationsPage() {
         }),
       });
 
-      console.log('✅ Response received:', response.status);
+      console.log('Response received:', response.status);
 
       if (!response.ok) {
         throw new Error('Chat request failed');
@@ -416,7 +416,7 @@ export function SimulationsPage() {
       console.error('Chat error:', error);
       setChatMessages(prev => [...prev, {
         role: 'assistant',
-        content: '❌ Sorry, I encountered an error. Please try again!'
+        content: 'Sorry, I encountered an error. Please try again!'
       }]);
     } finally {
       setChatLoading(false);
@@ -428,7 +428,7 @@ export function SimulationsPage() {
   }, [chatMessages]);
 
   const handleMapCommand = (command: any) => {
-    console.log('🗺️ Map command received:', command);
+    console.log('Map command received:', command);
     
     const instantUpdate: any = {
       metrics: {
@@ -485,7 +485,7 @@ export function SimulationsPage() {
 
   const startSimulation = async () => {
     if (!uploadedPolicyDoc) {
-      alert('⚠️ Please upload a policy document first!');
+      alert('Please upload a policy document first!');
       return;
     }
     
@@ -514,7 +514,7 @@ export function SimulationsPage() {
       });
       
       // Start streaming simulation
-      console.log('🎬 Starting simulation stream...');
+      console.log('Starting simulation stream...');
       
       const response = await fetch('/api?endpoint=orchestrate', {
         method: 'POST',
@@ -554,7 +554,7 @@ export function SimulationsPage() {
         while (true) {
           const { done, value } = await reader.read();
           if (done) {
-            console.log('✅ Stream completed');
+            console.log('Stream completed');
             break;
           }
 
@@ -572,7 +572,7 @@ export function SimulationsPage() {
                 if (!jsonStr) continue;
                 
                 const data = JSON.parse(jsonStr);
-                console.log('📊 Simulation update:', data);
+                console.log('Simulation update:', data);
 
                 // Update state based on update type
                 if (data.type === 'simulation_start') {
@@ -631,10 +631,10 @@ export function SimulationsPage() {
         // Upload policy document
         await policyDocsService.upload(file);
         setUploadedPolicyDoc(file);
-        alert(`✅ Policy document uploaded: ${file.name}`);
+        alert(`Policy document uploaded: ${file.name}`);
 
         // Fetch city data after upload (document will be parsed and city extracted)
-        console.log('📄 Document uploaded, fetching city data, policy analysis, and map visualization...');
+        console.log('Document uploaded, fetching city data, policy analysis, and map visualization...');
         await fetchCityData(); // This will extract city from the uploaded document
         await fetchPolicyAnalysis(file.name); // Analyze the policy document
         await fetchMapVisualization(); // Generate map visualization with all indicators
@@ -645,197 +645,104 @@ export function SimulationsPage() {
     }
   };
 
-  // Removed old message handling code - now using agentThoughts from API
+  const metricRows: { key: string; label: string; icon: typeof Users }[] = [
+    { key: 'population', label: 'Population', icon: Users },
+    { key: 'housing', label: 'Housing units', icon: Building2 },
+    { key: 'traffic', label: 'Traffic congestion', icon: Car },
+    { key: 'gdp', label: 'GDP growth', icon: TrendingUp },
+  ];
 
   return (
-    <div className="relative h-screen bg-black overflow-hidden">
-      {/* Header */}
-      <div className="absolute top-0 left-0 right-0 z-50">
-        <div className="relative">
-          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-transparent backdrop-blur-2xl"></div>
-          <div className="relative px-8 py-6 flex items-center justify-between">
-            <Link
-              href="/"
-              className="flex items-center gap-3 text-white/80 hover:text-white transition"
-            >
-              <span className="font-semibold tracking-[0.2em]">URBAN</span>
-            </Link>
+    <div className="flex h-dvh flex-col bg-zinc-950 text-zinc-100 antialiased">
+      {/* Top bar */}
+      <header className="relative z-50 flex h-12 shrink-0 items-center gap-4 border-b border-zinc-800 bg-zinc-950 px-4">
+        <Link href="/" className="text-[13px] font-semibold tracking-[0.18em] text-zinc-100 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400">
+          URBAN
+        </Link>
+        <div className="h-5 w-px bg-zinc-800" aria-hidden />
+        <label className="relative flex items-center">
+          <span className="sr-only">City</span>
+          <MapPin className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-zinc-500" aria-hidden />
+          <input
+            type="text"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            placeholder="Search a city"
+            className="h-8 w-56 rounded-md border border-zinc-800 bg-zinc-900 pl-8 pr-3 text-[13px] text-zinc-100 placeholder:text-zinc-500 transition-colors focus:border-zinc-500 focus:outline-none"
+          />
+        </label>
 
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-3">
-                <MapPin className="w-5 h-5 text-neutral-300" />
-                <input
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl px-4 py-2 text-white placeholder-white/40 focus:ring-2 focus:ring-white/50 focus:border-neutral-400 transition-all"
-                  placeholder="Enter city..."
-                />
-              </div>
-
-              {/* 3D/2D Toggle */}
-              <button
-                onClick={() => setIs3D(!is3D)}
-                className="group relative bg-gray-900 border border-white/20 rounded-xl px-4 py-2 hover:bg-gray-800 transition flex items-center gap-2"
-                title={is3D ? "Switch to 2D" : "Switch to 3D"}
-              >
-                {is3D ? (
-                  <>
-                    <MapIcon className="w-5 h-5 text-white" />
-                    <span className="text-white font-semibold text-sm">3D</span>
-                  </>
-                ) : (
-                  <>
-                    <MapIcon className="w-5 h-5 text-white" />
-                    <span className="text-white font-semibold text-sm">2D</span>
-                  </>
-                )}
-              </button>
-
-              {/* Create Agents Button */}
-              <Link
-                href="/agents"
-                className="group relative bg-gray-900 border border-white/20 rounded-xl px-4 py-2 hover:bg-gray-800 transition flex items-center gap-2"
-              >
-                <Zap className="w-5 h-5 text-white" />
-                <span className="text-white font-semibold text-sm">Create Agents</span>
-              </Link>
-
-              {/* Analytics Button */}
-              <Link
-                href="/analytics"
-                className="group relative bg-white text-neutral-950 border border-neutral-700 rounded-xl px-4 py-2 hover:bg-neutral-200 transition flex items-center gap-2"
-                title="View Policy Analytics"
-              >
-                <BarChart3 className="w-5 h-5 text-white" />
-                <span className="text-white font-semibold text-sm">Analytics</span>
-              </Link>
-
-              {/* Clear Data Button */}
-              <button
-                onClick={clearPersistedState}
-                className="bg-red-600/20 hover:bg-red-600/30 border border-red-500/30 hover:border-red-500/50 text-red-400 hover:text-red-300 px-4 py-2 rounded-xl flex items-center gap-2 transition text-sm font-medium"
-                title="Clear all persisted data"
-              >
-                <Trash2 className="w-4 h-4" />
-                Clear Data
-              </button>
-
-              <label className="group relative cursor-pointer">
-                <div className="relative bg-white text-neutral-950 border border-orange-500/50 rounded-xl px-6 py-3 hover:bg-neutral-200 transition flex items-center gap-3">
-                  <Upload className="w-5 h-5 text-white" />
-                  <span className="text-white font-semibold">
-                    {uploadedPolicyDoc ? uploadedPolicyDoc.name : 'Upload Policy'}
-                  </span>
-                  <input
-                    type="file"
-                    accept=".pdf"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                  />
-                </div>
-              </label>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Mapbox Canvas - Center Background */}
-      <div className="absolute inset-0 z-0" style={{ width: '100%', height: '100%' }}>
-        <DynamicSimulationMap
-          city={city}
-          simulationData={simulationResults}
-          messages={[]}
-          simulationId={runningSimulation}
-          is3D={is3D}
-          onToggle3D={() => setIs3D(!is3D)}
-          mapVisualization={mapVisualization}
-        />
-      </div>
-
-      {/* Left Side - Floating Statistics Boxes */}
-      <div className="fixed left-6 top-24 z-40 flex flex-col gap-4">
-        {/* General City Statistics - Small Boxes (2x3 grid) */}
-        <div className="grid grid-cols-2 gap-3">
-          {/* Policy Analysis - Top Left - Always Visible */}
+        <nav className="ml-auto flex items-center gap-1" aria-label="Workspace">
+          <Link href="/agents" className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-[13px] text-zinc-400 transition-colors hover:bg-zinc-900 hover:text-zinc-100">
+            <Zap className="h-3.5 w-3.5" aria-hidden /> Agents
+          </Link>
+          <Link href="/analytics" className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-[13px] text-zinc-400 transition-colors hover:bg-zinc-900 hover:text-zinc-100">
+            <BarChart3 className="h-3.5 w-3.5" aria-hidden /> Analytics
+          </Link>
           <button
-            onClick={() => setShowPolicyAnalysis(true)}
-            className="w-[150px] rounded-xl bg-neutral-900/80 backdrop-blur-md border border-neutral-700 shadow-lg p-4 hover:bg-neutral-800/90 transition cursor-pointer text-left"
+            onClick={clearPersistedState}
+            className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-[13px] text-zinc-400 transition-colors hover:bg-red-950/60 hover:text-red-300"
           >
-            <div className="flex items-center gap-2 mb-2">
-              <FileText className="w-4 h-4 text-blue-400" />
-              <span className="text-white/70 text-xs font-medium">Policy Analysis</span>
-            </div>
-            <div className="text-white text-2xl font-bold">
-              {uploadedPolicyDoc ? 'Ready' : 'N/A'}
-            </div>
-            <div className="text-blue-400 text-xs mt-1">
-              {simulationResults ? 'Analyzed' : uploadedPolicyDoc ? 'Uploaded' : 'No doc'}
-            </div>
+            <Trash2 className="h-3.5 w-3.5" aria-hidden /> Clear data
           </button>
+        </nav>
 
-          <div className="w-[150px] rounded-xl bg-neutral-900/80 backdrop-blur-md border border-neutral-700 shadow-lg p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Users className="w-4 h-4 text-neutral-300" />
-              <span className="text-white/70 text-xs font-medium">Population</span>
-            </div>
-            <div className="text-white text-2xl font-bold">
-              {getMetricValue('population')}
-            </div>
-            <div className="text-red-400 text-xs mt-1">
-              City Data
-            </div>
-          </div>
+        <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-md bg-zinc-100 px-3 text-[13px] font-medium text-zinc-950 transition-[background-color,scale] duration-150 hover:bg-white active:scale-[0.96] focus-within:ring-2 focus-within:ring-zinc-400">
+          <Upload className="h-3.5 w-3.5" aria-hidden />
+          <span className="max-w-[180px] truncate">{uploadedPolicyDoc ? uploadedPolicyDoc.name : 'Upload policy PDF'}</span>
+          <input type="file" accept=".pdf" onChange={handleFileUpload} className="sr-only" />
+        </label>
+      </header>
 
-          <div className="w-[150px] rounded-xl bg-neutral-900/80 backdrop-blur-md border border-neutral-700 shadow-lg p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Building2 className="w-4 h-4 text-blue-400" />
-              <span className="text-white/70 text-xs font-medium">Housing Units</span>
-            </div>
-            <div className="text-white text-2xl font-bold">
-              {getMetricValue('housing')}
-            </div>
-            <div className="text-red-400 text-xs mt-1">
-              New Units
-            </div>
-          </div>
+      <div className="flex min-h-0 flex-1">
+        {/* Inspector */}
+        <aside className="flex w-[300px] shrink-0 flex-col overflow-y-auto overscroll-contain border-r border-zinc-800 bg-zinc-950">
+          <section className="border-b border-zinc-800 p-4">
+            <h2 className="mb-3 text-xs font-medium text-zinc-500">Policy document</h2>
+            {uploadedPolicyDoc ? (
+              <button
+                onClick={() => setShowPolicyAnalysis(true)}
+                className="flex w-full items-center gap-3 rounded-md border border-zinc-800 bg-zinc-900 p-3 text-left transition-colors hover:border-zinc-600"
+              >
+                <FileText className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] text-zinc-100">{uploadedPolicyDoc.name}</span>
+                  <span className="block text-xs text-zinc-500">{simulationResults ? 'Simulated' : 'Analyzed'} · open analysis</span>
+                </span>
+              </button>
+            ) : (
+              <p className="text-[13px] leading-5 text-zinc-400">
+                Upload a policy PDF to extract its targets and see where it lands on the map.
+              </p>
+            )}
+          </section>
 
-          <div className="w-[150px] rounded-xl bg-neutral-900/80 backdrop-blur-md border border-neutral-700 shadow-lg p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Car className="w-4 h-4 text-orange-400" />
-              <span className="text-white/70 text-xs font-medium">Traffic Flow</span>
-            </div>
-            <div className="text-white text-2xl font-bold">
-              {getMetricValue('traffic')}
-            </div>
-            <div className="text-orange-400 text-xs mt-1">
-              Congestion
-            </div>
-          </div>
+          <section className="border-b border-zinc-800 p-4">
+            <h2 className="mb-3 text-xs font-medium text-zinc-500">City snapshot{city ? ` · ${city}` : ''}</h2>
+            <dl className="space-y-2.5">
+              {metricRows.map(({ key, label, icon: Icon }) => {
+                const v = getMetricValue(key);
+                return (
+                  <div key={key} className="flex items-center gap-2.5">
+                    <Icon className="h-3.5 w-3.5 text-zinc-500" aria-hidden />
+                    <dt className="flex-1 text-[13px] text-zinc-400">{label}</dt>
+                    <dd className={`text-[13px] tabular-nums ${v === 'N/A' ? 'text-zinc-600' : 'font-medium text-zinc-100'}`}>
+                      {v === 'N/A' ? '—' : v}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </section>
 
-          <div className="w-[150px] rounded-xl bg-neutral-900/80 backdrop-blur-md border border-neutral-700 shadow-lg p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <TrendingUp className="w-4 h-4 text-green-400" />
-              <span className="text-white/70 text-xs font-medium">GDP Growth</span>
-            </div>
-            <div className="text-white text-2xl font-bold">
-              {getMetricValue('gdp')}
-            </div>
-            <div className="text-green-400 text-xs mt-1">
-              Annual Rate
-            </div>
-          </div>
-        </div>
-
-
-        {/* Simulation Configuration - Compact */}
-        <div className="w-[320px] rounded-xl bg-neutral-900/80 backdrop-blur-md border border-neutral-700 shadow-lg p-5">
-          <h4 className="text-white font-bold text-sm mb-3">⚙️ Configuration</h4>
-          <div className="space-y-3">
+          <section className="p-4">
+            <h2 className="mb-3 text-xs font-medium text-zinc-500">Simulation</h2>
+            <label className="mb-1.5 block text-xs text-zinc-400" htmlFor="sim-focus">Focus</label>
             <select
+              id="sim-focus"
               value={simulationFocus}
               onChange={(e) => setSimulationFocus(e.target.value)}
-              className="w-full bg-neutral-800/50 border border-neutral-600 rounded-lg px-3 py-2 text-white text-xs focus:ring-2 focus:ring-white/50"
+              className="mb-4 h-8 w-full rounded-md border border-zinc-800 bg-zinc-900 px-2.5 text-[13px] text-zinc-100 focus:border-zinc-500 focus:outline-none"
             >
               <option>Urban Traffic</option>
               <option>Infrastructure</option>
@@ -843,153 +750,163 @@ export function SimulationsPage() {
               <option>Environmental Impact</option>
               <option>Zoning</option>
             </select>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setPerspectiveMode('Macro')}
-                className={`flex-1 px-2 py-1.5 rounded text-xs font-medium transition ${
-                  perspectiveMode === 'Macro'
-                    ? 'bg-white text-neutral-950'
-                    : 'bg-neutral-800/50 text-white/70'
-                }`}
-              >
-                Macro
-              </button>
-              <button
-                onClick={() => setPerspectiveMode('Micro')}
-                className={`flex-1 px-2 py-1.5 rounded text-xs font-medium transition ${
-                  perspectiveMode === 'Micro'
-                    ? 'bg-white text-neutral-950'
-                    : 'bg-neutral-800/50 text-white/70'
-                }`}
-              >
-                Micro
-              </button>
+            <span className="mb-1.5 block text-xs text-zinc-400" id="sim-perspective">Perspective</span>
+            <div role="radiogroup" aria-labelledby="sim-perspective" className="mb-5 grid grid-cols-2 rounded-md border border-zinc-800 bg-zinc-900 p-0.5">
+              {(['Macro', 'Micro'] as const).map((m) => (
+                <button
+                  key={m}
+                  role="radio"
+                  aria-checked={perspectiveMode === m}
+                  onClick={() => setPerspectiveMode(m)}
+                  className={`h-7 rounded-[5px] text-[13px] transition-colors ${perspectiveMode === m ? 'bg-zinc-700 text-zinc-50' : 'text-zinc-400 hover:text-zinc-200'}`}
+                >
+                  {m}
+                </button>
+              ))}
             </div>
             <button
               onClick={startSimulation}
               disabled={!uploadedPolicyDoc || !!runningSimulation}
-              className="w-full bg-white text-neutral-950 hover:bg-neutral-200 disabled:opacity-50 disabled:cursor-not-allowed font-bold py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition text-sm"
+              className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-zinc-100 text-[13px] font-medium text-zinc-950 transition-[background-color,scale] duration-150 hover:bg-white enabled:active:scale-[0.96] disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
             >
-              <Play className="w-4 h-4" />
-              {runningSimulation ? 'Running...' : 'Run Simulation'}
+              <Play className="h-3.5 w-3.5" aria-hidden />
+              {runningSimulation ? 'Running simulation…' : 'Run simulation'}
             </button>
+            {!uploadedPolicyDoc && <p className="mt-2 text-xs text-zinc-500">Needs a policy document first.</p>}
+          </section>
+        </aside>
+
+        {/* Map work surface */}
+        <main className="relative min-w-0 flex-1">
+          <DynamicSimulationMap
+            city={city}
+            simulationData={simulationResults}
+            messages={[]}
+            simulationId={runningSimulation}
+            is3D={is3D}
+            onToggle3D={() => setIs3D(!is3D)}
+            mapVisualization={mapVisualization}
+          />
+
+          {/* Agent activity */}
+          <div className="absolute bottom-10 left-4 z-20 w-[min(440px,calc(100%-2rem))] rounded-lg border border-zinc-800 bg-zinc-950/90 shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+            <button
+              onClick={() => setShowAgentStream(!showAgentStream)}
+              aria-expanded={showAgentStream}
+              className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left"
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${runningSimulation ? 'bg-emerald-400 animate-pulse' : agentThoughts.length ? 'bg-zinc-300' : 'bg-zinc-600'}`} aria-hidden />
+              <span className="flex-1 text-[13px] font-medium text-zinc-200">Agent activity</span>
+              <span className="text-xs tabular-nums text-zinc-500">
+                {agentThoughts.length > 0 ? `${agentThoughts.length} updates` : 'Idle'}
+              </span>
+              <ChevronDown className={`h-3.5 w-3.5 text-zinc-500 transition-transform duration-200 ${showAgentStream ? '' : '-rotate-90'}`} aria-hidden />
+            </button>
+            {showAgentStream && (
+              <div className="max-h-[220px] overflow-y-auto overscroll-contain border-t border-zinc-800 px-3 py-2">
+                {agentThoughts.length > 0 ? (
+                  <ol className="space-y-1.5">
+                    {agentThoughts.slice(-20).map((thought, i) => (
+                      <li key={i} className="animate-fade-in text-xs leading-5 text-zinc-400">
+                        <span className="font-medium text-zinc-200">{thought.agent || 'System'}</span>{' '}
+                        {thought.message || 'Processing…'}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="py-2 text-xs text-zinc-500">Agents report their reasoning here while a simulation runs.</p>
+                )}
+              </div>
+            )}
           </div>
-        </div>
+
+          {!showChat && (
+            <button
+              onClick={() => setShowChat(true)}
+              className="absolute bottom-10 right-4 z-20 inline-flex h-9 items-center gap-2 rounded-md bg-zinc-100 px-3.5 text-[13px] font-medium text-zinc-950 shadow-[0_8px_24px_rgba(0,0,0,0.5)] transition-[background-color,scale] duration-150 hover:bg-white active:scale-[0.96]"
+            >
+              <MessageSquare className="h-3.5 w-3.5" aria-hidden /> Ask the map
+            </button>
+          )}
+        </main>
       </div>
 
-      {/* Chat Icon Button - Floating */}
-      {!showChat && (
-        <button
-          onClick={() => setShowChat(true)}
-          className="fixed bottom-6 right-6 z-50 group"
-        >
-          <div className="relative w-16 h-16 bg-white text-neutral-950 rounded-full flex items-center justify-center shadow-2xl transition-transform">
-            <Send className="w-8 h-8 text-white" />
-          </div>
-        </button>
-      )}
-
-      {/* Chat Popup - When Open */}
+      {/* Map chat */}
       {showChat && (
-        <div className="fixed bottom-6 right-6 z-50 w-[400px] h-[600px] animate-rise-in origin-bottom-right">
-          <div className="relative h-full">
-            <div className="relative h-full bg-black/95 backdrop-blur-3xl border-2 border-white/30 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
-              {/* Header */}
-              <div className="px-6 py-4 bg-white/[0.04] border-b border-white/20 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Send className="w-6 h-6 text-neutral-300" />
-                  <div>
-                    <h3 className="text-white font-bold text-lg">Chat with Map</h3>
-                    <p className="text-white/60 text-xs">Ask me to change anything!</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setShowChat(false)}
-                  className="text-white/60 hover:text-white transition"
-                >
-                  <X className="w-6 h-6" />
-                </button>
-              </div>
-
-              {/* Messages */}
-              <div className="flex-1 overflow-auto p-6 space-y-4">
-                {chatMessages.map((msg, i) => (
-                  <div
-                    key={i}
-                    className={`flex animate-rise-in ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                  >
-                    <div
-                      className={`max-w-[85%] rounded-2xl px-4 py-3 shadow-lg ${
-                        msg.role === 'user'
-                          ? 'bg-white text-neutral-950'
-                          : 'bg-white/10 border border-white/20 text-white/90'
-                      }`}
-                    >
-                      <p className="text-sm whitespace-pre-line leading-relaxed">{msg.content}</p>
-                    </div>
-                  </div>
-                ))}
-                {chatLoading && (
-                  <div className="flex justify-start">
-                    <div className="bg-white/10 border border-white/20 rounded-2xl px-4 py-3">
-                      <div className="flex gap-2">
-                        <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce"></div>
-                        <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                <div ref={chatMessagesEndRef} />
-              </div>
-
-              {/* Input */}
-              <div className="p-4 border-t border-white/20 bg-white/[0.04]">
-                <div className="flex gap-3">
-                  <input
-                    type="text"
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        handleChatSend();
-                      }
-                    }}
-                    placeholder="Ask me to change the map..."
-                    disabled={chatLoading}
-                    className="flex-1 px-4 py-3 bg-black/60 border border-white/20 rounded-xl text-white placeholder-white/40 focus:ring-2 focus:ring-white/50 focus:border-neutral-400 transition-all"
-                  />
-                  <button
-                    onClick={handleChatSend}
-                    disabled={!chatInput.trim() || chatLoading}
-                    className="group relative"
-                  >
-                    <div className="relative bg-white text-neutral-950 px-6 py-3 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed">
-                      <Send className="w-5 h-5 text-white" />
-                    </div>
-                  </button>
-                </div>
-              </div>
+        <section
+          aria-label="Ask the map"
+          className="fixed bottom-4 right-4 z-50 flex h-[min(560px,calc(100dvh-5rem))] w-[min(380px,calc(100vw-2rem))] origin-bottom-right animate-rise-in flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 shadow-[0_16px_48px_rgba(0,0,0,0.6)]"
+        >
+          <header className="flex items-center gap-3 border-b border-zinc-800 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <h3 className="text-[13px] font-medium text-zinc-100">Ask the map</h3>
+              <p className="text-xs text-zinc-500">Describe a change, like “show transit gaps downtown”.</p>
             </div>
+            <button
+              onClick={() => setShowChat(false)}
+              aria-label="Close chat"
+              className="rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-zinc-900 hover:text-zinc-100"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          </header>
+
+          <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4" aria-live="polite">
+            {chatMessages.map((msg, i) => (
+              <div key={i} className={`flex animate-fade-in ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  className={`max-w-[85%] rounded-md px-3 py-2 text-[13px] leading-5 whitespace-pre-line ${
+                    msg.role === 'user' ? 'bg-zinc-100 text-zinc-950' : 'border border-zinc-800 bg-zinc-900 text-zinc-200'
+                  }`}
+                >
+                  {msg.content}
+                </div>
+              </div>
+            ))}
+            {chatLoading && <p className="text-xs text-zinc-500">Updating the map…</p>}
+            <div ref={chatMessagesEndRef} />
           </div>
-        </div>
+
+          <form
+            className="flex gap-2 border-t border-zinc-800 p-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleChatSend();
+            }}
+          >
+            <label htmlFor="map-chat-input" className="sr-only">Message</label>
+            <input
+              id="map-chat-input"
+              type="text"
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              placeholder="Ask for a map change"
+              disabled={chatLoading}
+              className="h-9 min-w-0 flex-1 rounded-md border border-zinc-800 bg-zinc-900 px-3 text-[13px] text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-500 focus:outline-none disabled:opacity-60"
+            />
+            <button
+              type="submit"
+              disabled={!chatInput.trim() || chatLoading}
+              aria-label="Send"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-zinc-100 text-zinc-950 transition-[background-color,scale] duration-150 hover:bg-white enabled:active:scale-[0.96] disabled:bg-zinc-800 disabled:text-zinc-500"
+            >
+              <Send className="h-4 w-4" aria-hidden />
+            </button>
+          </form>
+        </section>
       )}
 
       {/* Simulation Stream Modal - Center Screen */}
       {showSimulationModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 animate-fade-in">
-          <div className="relative w-[90vw] max-w-[900px] h-[85vh] bg-neutral-950 border border-neutral-800 rounded-xl animate-rise-in shadow-2xl flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 animate-fade-in">
+          <div className="relative w-[90vw] max-w-[900px] h-[85vh] bg-zinc-950 border border-zinc-800 rounded-lg animate-rise-in shadow-[0_24px_64px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden">
             {/* Header */}
-            <div className="px-8 py-6 bg-white/[0.04] border-b border-white/20 flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <div className="relative">
-                  <div className="w-4 h-4 bg-green-400 rounded-full animate-pulse"></div>
-                  <div className="absolute inset-0 w-4 h-4 bg-green-400 rounded-full animate-ping opacity-75"></div>
-                </div>
+                <span className="h-2 w-2 rounded-full bg-emerald-400 motion-safe:animate-pulse" aria-hidden />
                 <div>
-                  <h2 className="text-white font-bold text-2xl">🎬 Live Simulation</h2>
-                  <p className="text-white/60 text-sm">{simulationFocus} • {perspectiveMode} Level</p>
+                  <h2 className="text-base font-medium text-zinc-100">Simulation</h2>
+                  <p className="text-xs text-zinc-500">{simulationFocus}, {perspectiveMode.toLowerCase()} scale</p>
                 </div>
               </div>
               <button
@@ -997,91 +914,84 @@ export function SimulationsPage() {
                   setShowSimulationModal(false);
                   setRunningSimulation(null);
                 }}
-                className="text-white/60 hover:text-white transition p-2 hover:bg-white/10 rounded-lg"
+                aria-label="Close" className="rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-zinc-900 hover:text-zinc-100"
               >
-                <X className="w-6 h-6" />
+                <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
 
             {/* Progress Bar */}
-            <div className="px-8 py-4 bg-neutral-900/50 border-b border-white/10">
+            <div className="px-6 py-3 border-b border-zinc-800">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-white/70 text-sm font-medium">{currentPhase || 'Initializing...'}</span>
-                <span className="text-neutral-300 text-sm font-bold">{Math.round(simulationProgress)}%</span>
+                <span className="text-xs text-zinc-400">{currentPhase || 'Starting…'}</span>
+                <span className="text-zinc-300 text-xs tabular-nums">{Math.round(simulationProgress)}%</span>
               </div>
-              <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden">
+              <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-white text-neutral-950 transition-all duration-300"
+                  className="h-full bg-zinc-100 transition-[width] duration-300"
                   style={{ width: `${simulationProgress}%` }}
                 ></div>
               </div>
             </div>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto p-8">
-              <div className="grid grid-cols-2 gap-6 mb-6">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 mb-6">
                 {/* Metrics Cards */}
                 {simulationMetrics && (
                   <>
-                    <div className="bg-neutral-800/50 border border-neutral-700 rounded-xl p-4">
-                      <div className="text-white/60 text-xs mb-1">Population</div>
-                      <div className="text-white text-2xl font-bold">{simulationMetrics.population?.toLocaleString() || 'N/A'}</div>
+                    <div className="rounded-md border border-zinc-800 bg-zinc-900 p-3">
+                      <div className="text-xs text-zinc-500 mb-1">Population</div>
+                      <div className="text-xl font-medium tabular-nums text-zinc-100">{simulationMetrics.population?.toLocaleString() || 'N/A'}</div>
                     </div>
-                    <div className="bg-neutral-800/50 border border-neutral-700 rounded-xl p-4">
-                      <div className="text-white/60 text-xs mb-1">Housing Units</div>
-                      <div className="text-white text-2xl font-bold">{simulationMetrics.housing_units?.toLocaleString() || 'N/A'}</div>
+                    <div className="rounded-md border border-zinc-800 bg-zinc-900 p-3">
+                      <div className="text-xs text-zinc-500 mb-1">Housing Units</div>
+                      <div className="text-xl font-medium tabular-nums text-zinc-100">{simulationMetrics.housing_units?.toLocaleString() || 'N/A'}</div>
                     </div>
-                    <div className="bg-neutral-800/50 border border-neutral-700 rounded-xl p-4">
-                      <div className="text-white/60 text-xs mb-1">Traffic Congestion</div>
-                      <div className="text-white text-2xl font-bold">{simulationMetrics.traffic_congestion?.toFixed(1) || 'N/A'}%</div>
+                    <div className="rounded-md border border-zinc-800 bg-zinc-900 p-3">
+                      <div className="text-xs text-zinc-500 mb-1">Traffic Congestion</div>
+                      <div className="text-xl font-medium tabular-nums text-zinc-100">{simulationMetrics.traffic_congestion?.toFixed(1) || 'N/A'}%</div>
                     </div>
-                    <div className="bg-neutral-800/50 border border-neutral-700 rounded-xl p-4">
-                      <div className="text-white/60 text-xs mb-1">GDP Growth</div>
-                      <div className="text-white text-2xl font-bold">{simulationMetrics.gdp_growth?.toFixed(2) || 'N/A'}%</div>
+                    <div className="rounded-md border border-zinc-800 bg-zinc-900 p-3">
+                      <div className="text-xs text-zinc-500 mb-1">GDP Growth</div>
+                      <div className="text-xl font-medium tabular-nums text-zinc-100">{simulationMetrics.gdp_growth?.toFixed(2) || 'N/A'}%</div>
                     </div>
-                    <div className="bg-neutral-800/50 border border-neutral-700 rounded-xl p-4">
-                      <div className="text-white/60 text-xs mb-1">Affordability Index</div>
-                      <div className="text-white text-2xl font-bold">{simulationMetrics.affordability_index?.toFixed(0) || 'N/A'}/100</div>
+                    <div className="rounded-md border border-zinc-800 bg-zinc-900 p-3">
+                      <div className="text-xs text-zinc-500 mb-1">Affordability Index</div>
+                      <div className="text-xl font-medium tabular-nums text-zinc-100">{simulationMetrics.affordability_index?.toFixed(0) || 'N/A'}/100</div>
                     </div>
-                    <div className="bg-neutral-800/50 border border-neutral-700 rounded-xl p-4">
-                      <div className="text-white/60 text-xs mb-1">Public Satisfaction</div>
-                      <div className="text-white text-2xl font-bold">{simulationMetrics.public_satisfaction?.toFixed(0) || 'N/A'}/100</div>
+                    <div className="rounded-md border border-zinc-800 bg-zinc-900 p-3">
+                      <div className="text-xs text-zinc-500 mb-1">Public Satisfaction</div>
+                      <div className="text-xl font-medium tabular-nums text-zinc-100">{simulationMetrics.public_satisfaction?.toFixed(0) || 'N/A'}/100</div>
                     </div>
                   </>
                 )}
               </div>
 
-              {/* Activity Stream */}
+              {/* Agent activity */}
               <div className="mt-6">
-                <h3 className="text-white font-bold text-lg mb-4">📊 Activity Stream</h3>
+                <h3 className="text-sm font-medium text-zinc-100 mb-4">Agent activity</h3>
                 <div className="space-y-3 max-h-[300px] overflow-y-auto">
                   {simulationStream.length === 0 ? (
-                    <div className="text-white/60 text-center py-8">
-                      <div className="animate-spin w-6 h-6 border-2 border-neutral-600 border-t-white rounded-full mx-auto mb-2"></div>
-                      <div>Waiting for simulation updates...</div>
+                    <div className="text-[13px] text-zinc-500 text-center py-8">
+                      <div className="animate-spin w-5 h-5 border-2 border-zinc-700 border-t-zinc-200 rounded-full mx-auto mb-2"></div>
+                      <div>Waiting for the first agent update…</div>
                     </div>
                   ) : (
                     simulationStream.map((update, index) => (
                       <div
                         key={index}
-                        className="bg-neutral-900 border border-white/10 rounded-lg p-4 hover:bg-neutral-800/70 transition-colors animate-slide-in"
+                        className="border-b border-zinc-800/70 py-3 animate-slide-in"
                       >
                         <div className="flex items-start gap-3">
-                          <div
-                            className="w-10 h-10 rounded-full flex items-center justify-center text-xl flex-shrink-0"
-                            style={{ backgroundColor: `${update.agent_color || '#3b82f6'}20` }}
-                          >
-                            {update.agent_icon || '🤖'}
-                          </div>
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-1">
-                              <span className="text-white font-semibold text-sm">{update.agent || 'Agent'}</span>
-                              <span className="text-white/40 text-xs">•</span>
-                              <span className="text-white/60 text-xs">{update.phase || 'Phase'}</span>
+                              <span className="text-[13px] font-medium text-zinc-100">{update.agent || 'Agent'}</span>
+                                                            <span className="text-xs text-zinc-500">{update.phase || 'Phase'}</span>
                             </div>
-                            <div className="text-white/80 text-sm">{update.activity || update.message}</div>
+                            <div className="text-[13px] leading-5 text-zinc-400">{update.activity || update.message}</div>
                             {update.step && (
-                              <div className="text-white/40 text-xs mt-1">
+                              <div className="text-xs text-zinc-600 mt-1 tabular-nums">
                                 Step {update.step} of {update.total_steps}
                               </div>
                             )}
@@ -1095,9 +1005,9 @@ export function SimulationsPage() {
 
               {/* Final Summary */}
               {simulationSummary && (
-                <div className="mt-6 bg-white/[0.04] border border-neutral-700 rounded-xl p-6">
-                  <h3 className="text-white font-bold text-lg mb-3">📋 Simulation Summary</h3>
-                  <p className="text-white/90 text-base leading-relaxed">{simulationSummary}</p>
+                <div className="mt-6 rounded-md border border-zinc-800 bg-zinc-900 p-4">
+                  <h3 className="text-sm font-medium text-zinc-100 mb-3">Summary</h3>
+                  <p className="text-[13px] leading-6 text-zinc-300">{simulationSummary}</p>
                 </div>
               )}
             </div>
@@ -1105,76 +1015,75 @@ export function SimulationsPage() {
         </div>
       )}
 
-      {/* Policy Document Analysis Modal - Full Screen Center */}
+      {/* Policy analysis Modal - Full Screen Center */}
       {showPolicyAnalysis && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 animate-fade-in">
-          <div className="relative w-[90vw] max-w-[800px] h-[80vh] bg-neutral-950 border border-neutral-800 rounded-xl animate-rise-in shadow-2xl flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 animate-fade-in">
+          <div className="relative w-[90vw] max-w-[800px] h-[80vh] bg-zinc-950 border border-zinc-800 rounded-lg animate-rise-in shadow-[0_24px_64px_rgba(0,0,0,0.6)] flex flex-col overflow-hidden">
             {/* Header */}
-            <div className="px-8 py-6 bg-white/[0.04] border-b border-white/20 flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-3 h-3 bg-blue-400 rounded-full animate-pulse"></div>
-                <h2 className="text-white font-bold text-2xl">📄 Policy Document Analysis</h2>
+                                <h2 className="text-base font-medium text-zinc-100">Policy analysis</h2>
               </div>
               <button
                 onClick={() => setShowPolicyAnalysis(false)}
-                className="text-white/60 hover:text-white transition p-2 hover:bg-white/10 rounded-lg"
+                aria-label="Close" className="rounded-md p-1.5 text-zinc-500 transition-colors hover:bg-zinc-900 hover:text-zinc-100"
               >
-                <X className="w-6 h-6" />
+                <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto p-8 space-y-6">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-6 space-y-6">
               {loadingPolicyAnalysis ? (
-                <div className="text-white/60 text-center py-12">
-                  <div className="animate-spin w-8 h-8 border-4 border-neutral-600 border-t-white rounded-full mx-auto mb-4"></div>
-                  <div>Analyzing policy document...</div>
+                <div className="text-[13px] text-zinc-500 text-center py-12">
+                  <div className="animate-spin w-5 h-5 border-2 border-zinc-700 border-t-zinc-200 rounded-full mx-auto mb-4"></div>
+                  <div>Reading the policy document…</div>
                 </div>
               ) : policyAnalysis?.status === 'success' && policyAnalysis?.analysis ? (
                 <>
                   <div>
-                    <h3 className="text-white/70 text-sm font-semibold mb-2">Document</h3>
-                    <div className="text-white text-xl font-bold">{policyAnalysis.file_name || uploadedPolicyDoc?.name}</div>
+                    <h3 className="text-xs font-medium text-zinc-500 mb-2">Document</h3>
+                    <div className="text-base font-medium text-zinc-100">{policyAnalysis.file_name || uploadedPolicyDoc?.name}</div>
                   </div>
 
                   {policyAnalysis.summary && (
                     <div>
-                      <h3 className="text-white/70 text-sm font-semibold mb-2">Summary</h3>
-                      <div className="text-white/90 text-base">{policyAnalysis.summary}</div>
+                      <h3 className="text-xs font-medium text-zinc-500 mb-2">Summary</h3>
+                      <div className="text-[13px] leading-6 text-zinc-300">{policyAnalysis.summary}</div>
                     </div>
                   )}
 
                   {policyAnalysis.analysis.policy_intent && (
                     <div>
-                      <h3 className="text-white/70 text-sm font-semibold mb-2">Policy Intent</h3>
-                      <div className="text-white/90 text-base">{policyAnalysis.analysis.policy_intent}</div>
+                      <h3 className="text-xs font-medium text-zinc-500 mb-2">Intent</h3>
+                      <div className="text-[13px] leading-6 text-zinc-300">{policyAnalysis.analysis.policy_intent}</div>
                     </div>
                   )}
 
                   {policyAnalysis.analysis.key_metrics && (
                     <div>
-                      <h3 className="text-white/70 text-sm font-semibold mb-4">Key Metrics</h3>
-                      <div className="grid grid-cols-3 gap-4">
+                      <h3 className="text-xs font-medium text-zinc-500 mb-4">Key figures</h3>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         {policyAnalysis.analysis.key_metrics.housing_units && (
-                          <div className="bg-neutral-800/50 rounded-xl p-4 border border-neutral-700">
-                            <div className="text-white/60 text-sm mb-1">Housing Units</div>
-                            <div className="text-green-400 text-3xl font-bold">
+                          <div className="rounded-md border border-zinc-800 bg-zinc-900 p-3">
+                            <div className="text-xs text-zinc-500 mb-1">Housing Units</div>
+                            <div className="text-xl font-medium tabular-nums text-zinc-100">
                               {policyAnalysis.analysis.key_metrics.housing_units.toLocaleString()}
                             </div>
                           </div>
                         )}
                         {policyAnalysis.analysis.key_metrics.budget && (
-                          <div className="bg-neutral-800/50 rounded-xl p-4 border border-neutral-700">
-                            <div className="text-white/60 text-sm mb-1">Budget</div>
-                            <div className="text-green-400 text-3xl font-bold">
+                          <div className="rounded-md border border-zinc-800 bg-zinc-900 p-3">
+                            <div className="text-xs text-zinc-500 mb-1">Budget</div>
+                            <div className="text-xl font-medium tabular-nums text-zinc-100">
                               ${(policyAnalysis.analysis.key_metrics.budget / 1000000).toFixed(1)}M
                             </div>
                           </div>
                         )}
                         {policyAnalysis.analysis.key_metrics.population_impact && (
-                          <div className="bg-neutral-800/50 rounded-xl p-4 border border-neutral-700">
-                            <div className="text-white/60 text-sm mb-1">Population Impact</div>
-                            <div className="text-green-400 text-3xl font-bold">
+                          <div className="rounded-md border border-zinc-800 bg-zinc-900 p-3">
+                            <div className="text-xs text-zinc-500 mb-1">Population Impact</div>
+                            <div className="text-xl font-medium tabular-nums text-zinc-100">
                               +{policyAnalysis.analysis.key_metrics.population_impact.toLocaleString()}
                             </div>
                           </div>
@@ -1185,24 +1094,24 @@ export function SimulationsPage() {
 
                   {policyAnalysis.analysis.impact_predictions && (
                     <div>
-                      <h3 className="text-white/70 text-sm font-semibold mb-3">Impact Predictions</h3>
+                      <h3 className="text-xs font-medium text-zinc-500 mb-3">Predicted impact</h3>
                       <div className="space-y-2">
                         {policyAnalysis.analysis.impact_predictions.traffic && (
-                          <div className="bg-neutral-800/30 rounded-lg p-3 border border-neutral-700/50">
-                            <span className="text-orange-400 font-semibold">Traffic:</span>
-                            <span className="text-white/80 ml-2">{policyAnalysis.analysis.impact_predictions.traffic}</span>
+                          <div className="rounded-md border border-zinc-800 p-3 text-[13px]">
+                            <span className="font-medium text-zinc-100">Traffic:</span>
+                            <span className="ml-2 text-zinc-400">{policyAnalysis.analysis.impact_predictions.traffic}</span>
                           </div>
                         )}
                         {policyAnalysis.analysis.impact_predictions.housing_affordability && (
-                          <div className="bg-neutral-800/30 rounded-lg p-3 border border-neutral-700/50">
-                            <span className="text-blue-400 font-semibold">Housing:</span>
-                            <span className="text-white/80 ml-2">{policyAnalysis.analysis.impact_predictions.housing_affordability}</span>
+                          <div className="rounded-md border border-zinc-800 p-3 text-[13px]">
+                            <span className="font-medium text-zinc-100">Housing:</span>
+                            <span className="ml-2 text-zinc-400">{policyAnalysis.analysis.impact_predictions.housing_affordability}</span>
                           </div>
                         )}
                         {policyAnalysis.analysis.impact_predictions.economic && (
-                          <div className="bg-neutral-800/30 rounded-lg p-3 border border-neutral-700/50">
-                            <span className="text-green-400 font-semibold">Economic:</span>
-                            <span className="text-white/80 ml-2">{policyAnalysis.analysis.impact_predictions.economic}</span>
+                          <div className="rounded-md border border-zinc-800 p-3 text-[13px]">
+                            <span className="font-medium text-zinc-100">Economic:</span>
+                            <span className="ml-2 text-zinc-400">{policyAnalysis.analysis.impact_predictions.economic}</span>
                           </div>
                         )}
                       </div>
@@ -1210,12 +1119,12 @@ export function SimulationsPage() {
                   )}
                 </>
               ) : uploadedPolicyDoc ? (
-                <div className="text-white/40 text-center py-12">
-                  Waiting for policy analysis...
+                <div className="text-[13px] text-zinc-500 text-center py-12">
+                  Analysis is still running.
                 </div>
               ) : (
-                <div className="text-white/40 text-center py-12">
-                  Upload a policy document to see analysis
+                <div className="text-[13px] text-zinc-500 text-center py-12">
+                  Upload a policy PDF to see its analysis.
                 </div>
               )}
             </div>
@@ -1223,55 +1132,6 @@ export function SimulationsPage() {
         </div>
       )}
 
-      {/* Agent Stream Popup - Center Bottom (Cluely Style) - Always Visible */}
-      <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-50">
-          <div className="relative">
-            {/* Arrow pointing down */}
-            <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-8 border-r-8 border-t-8 border-transparent border-t-neutral-900/90"></div>
-
-            {/* Popup Container */}
-            <div
-              className="bg-neutral-900/90 backdrop-blur-md border border-neutral-700 rounded-2xl shadow-2xl p-4 min-w-[400px] max-w-[600px] max-h-[300px] flex flex-col cursor-pointer transition-all"
-              onClick={() => setShowAgentStream(!showAgentStream)}
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                  <h4 className="text-white font-bold text-sm">🤖 Agentic Thoughts Stream</h4>
-                </div>
-                <div className="text-white/60 text-xs">
-                  {agentThoughts.length > 0 ? `${agentThoughts.length} thoughts` : 'Waiting for agents...'}
-                </div>
-              </div>
-
-              {/* Messages */}
-              {showAgentStream && (
-                <div className="overflow-y-auto space-y-1 font-mono text-xs max-h-[240px]">
-                  {agentThoughts.length > 0 ? (
-                    agentThoughts.slice(-20).map((thought, i) => {
-                      const agentName = thought.agent || 'System';
-                      const message = thought.message || 'Processing...';
-                      return (
-                        <div key={i} className="text-green-300 flex items-start gap-2 py-1 px-2 rounded hover:bg-neutral-800/50">
-                          <span className="text-green-400 mt-0.5">▶</span>
-                          <span className="flex-1">
-                            <span className="text-neutral-300">[{agentName}]</span> {message}
-                          </span>
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <div className="text-white/40 text-xs italic py-4 text-center">
-                      Agents will stream their thoughts here as they process the simulation...
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
     </div>
   );
 }
-

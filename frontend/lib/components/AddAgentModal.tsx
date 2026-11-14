@@ -110,7 +110,7 @@ export function AddAgentModal({ projectId, onClose, onSuccess }: AddAgentModalPr
                   <button
                     type="button"
                     onClick={selectRecommended}
-                    className="px-3 py-1 bg-blue-100 text-blue-700 text-sm rounded hover:bg-blue-200"
+                    className="px-3 py-1 bg-zinc-800 text-zinc-300 text-sm rounded hover:bg-zinc-800"
                   >
                     Select Recommended (3)
                   </button>
@@ -130,9 +130,9 @@ export function AddAgentModal({ projectId, onClose, onSuccess }: AddAgentModalPr
                   </button>
                 </div>
 
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                  <p className="text-sm text-blue-800">
-                    <strong>💡 Tip:</strong> You need at least a <strong>Simulation</strong> agent to run simulations.
+                <div className="bg-blue-50 border border-zinc-700 rounded-lg p-4 mb-4">
+                  <p className="text-sm text-zinc-300">
+                    <strong>Tip:</strong> You need at least a <strong>Simulation</strong> agent to run simulations.
                     Click "Select Recommended" to get the essential agents.
                   </p>
                 </div>
@@ -166,9 +166,9 @@ export function AddAgentModal({ projectId, onClose, onSuccess }: AddAgentModalPr
                             <span className={`px-2 py-0.5 text-xs rounded-full ${
                               agent.type === 'SIMULATION' ? 'bg-green-100 text-green-800' :
                               agent.type === 'DEBATE' ? 'bg-orange-100 text-orange-800' :
-                              agent.type === 'AGGREGATOR' ? 'bg-purple-100 text-purple-800' :
-                              agent.type === 'SUPERVISOR' ? 'bg-blue-100 text-blue-800' :
-                              'bg-pink-100 text-pink-800'
+                              agent.type === 'AGGREGATOR' ? 'bg-zinc-800 text-zinc-300' :
+                              agent.type === 'SUPERVISOR' ? 'bg-zinc-800 text-zinc-300' :
+                              'bg-zinc-800 text-zinc-300'
                             }`}>
                               {agent.type}
                             </span>

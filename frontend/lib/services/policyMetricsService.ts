@@ -6,7 +6,7 @@
 import { YearlyMetrics } from '../data/mockPolicyMetrics';
 import { POLICY_TARGETS } from '../data/policyConstants';
 
-const BACKEND_URL = 'http://localhost:8000';
+const BACKEND_URL = typeof window === 'undefined' ? 'http://localhost:8000' : '/backend';
 
 export interface PolicyMetricsResponse {
   status: string;

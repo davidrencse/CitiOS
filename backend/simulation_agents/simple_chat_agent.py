@@ -11,7 +11,7 @@ NO PyPDFLoader - everything goes through document_manager!
 import os
 from dotenv import load_dotenv
 from typing import Generator
-import google.generativeai as genai
+from . import llm as genai
 from .document_manager import get_uploaded_files, get_parsed_context, upload_documents_to_gemini
 
 load_dotenv()
