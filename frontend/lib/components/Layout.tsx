@@ -59,7 +59,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-gray-300 hover:bg-white/10 hover:text-white transition-all duration-300"
           >
             <Settings className="w-5 h-5" />
-            <span className="font-medium">Back to Home</span>
+            <span className="font-medium">Workspace</span>
           </Link>
         </div>
       </aside>
