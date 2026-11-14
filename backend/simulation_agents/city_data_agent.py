@@ -96,7 +96,7 @@ def extract_city_from_parsed_context(document_context: str) -> str:
     """
     # Simple extraction - parser already did the hard work
     # Just look for a known city name anywhere in the parsed context
-    cities = ['New York City', 'New York', 'San Francisco', 'San Diego', 'Los Angeles',
+    cities = ['New York City', 'New York', 'San Diego', 'Los Angeles',
               'Chicago', 'Houston', 'Phoenix', 'Philadelphia', 'San Antonio', 'Dallas']
     lowered = document_context.lower()
     for city in cities:

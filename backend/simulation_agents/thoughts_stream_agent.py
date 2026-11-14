@@ -22,6 +22,7 @@ class AgentType(Enum):
     DEBATE = "DebateAgent"
     AGGREGATOR = "AggregatorAgent"
     CONSULTING = "ConsultingAgent"
+    CONSENSUS = "ConsensusAgent"
 
 
 class ThoughtType(Enum):
