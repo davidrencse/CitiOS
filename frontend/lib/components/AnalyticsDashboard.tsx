@@ -150,7 +150,7 @@ export function AnalyticsDashboard() {
           <div className="max-w-[2000px] mx-auto px-3 py-1.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Link href="/simulations" className="p-1 hover:bg-gray-800 rounded transition">
+                <Link href="/" className="p-1 hover:bg-gray-800 rounded transition">
                   <ArrowLeft className="w-4 h-4 text-gray-400" />
                 </Link>
                 <div>
@@ -226,7 +226,7 @@ export function AnalyticsDashboard() {
             
             <div className="flex gap-3 justify-center">
               <Link
-                href="/simulations"
+                href="/"
                 className="px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold rounded-lg hover:from-blue-700 hover:to-purple-700 transition flex items-center gap-2"
               >
                 <Building2 className="w-5 h-5" />
@@ -261,7 +261,7 @@ export function AnalyticsDashboard() {
         <div className="max-w-[2000px] mx-auto px-3 py-1.5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Link href="/simulations" className="p-1 hover:bg-gray-800 rounded transition">
+              <Link href="/" className="p-1 hover:bg-gray-800 rounded transition">
                 <ArrowLeft className="w-4 h-4 text-gray-400" />
               </Link>
               <div>
