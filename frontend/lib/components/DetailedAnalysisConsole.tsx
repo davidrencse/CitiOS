@@ -217,8 +217,8 @@ export function DetailedAnalysisConsole({ simulationData, onZoomTo }: DetailedAn
                             </div>
 
                             {/* Public Reaction */}
-                            <div className="bg-purple-500/10 border border-purple-500/30 rounded-lg p-3">
-                              <p className="text-purple-300 text-xs font-bold mb-1">💬 PUBLIC REACTION:</p>
+                            <div className="bg-purple-500/10 border border-neutral-700 rounded-lg p-3">
+                              <p className="text-neutral-300 text-xs font-bold mb-1">💬 PUBLIC REACTION:</p>
                               <p className="text-white/90 text-sm">{item.publicReaction}</p>
                             </div>
 
