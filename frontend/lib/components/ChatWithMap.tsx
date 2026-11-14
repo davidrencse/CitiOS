@@ -154,7 +154,7 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
             onClick={() => setIsOpen(true)}
             className="fixed bottom-8 right-8 z-50 group"
           >
-            <div className="relative w-20 h-20 bg-gradient-to-br from-purple-600 to-pink-600 rounded-full flex items-center justify-center shadow-2xl hover:scale-110 transition-transform">
+            <div className="relative w-20 h-20 bg-white text-neutral-950 rounded-full flex items-center justify-center shadow-2xl transition-transform">
               <MessageSquare className="w-10 h-10 text-white" />
             </div>
           </motion.button>
@@ -175,9 +175,9 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
               <div className="relative h-full bg-black/95 backdrop-blur-3xl border-2 border-white/30 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
                 
                 {/* Header */}
-                <div className="px-6 py-4 bg-gradient-to-r from-purple-600/20 to-pink-600/20 border-b border-white/20 flex items-center justify-between">
+                <div className="px-6 py-4 bg-white/[0.04] border-b border-white/20 flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <Sparkles className="w-6 h-6 text-purple-400 animate-pulse" />
+                    <Sparkles className="w-6 h-6 text-neutral-300 animate-pulse" />
                     <div>
                       <h3 className="text-white font-bold text-lg">Chat with Map</h3>
                       <p className="text-white/60 text-xs">Ask me to change anything!</p>
@@ -200,7 +200,7 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
                     >
                       <div className={`max-w-[85%] ${
                         msg.role === 'user' 
-                          ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white' 
+                          ? 'bg-white text-neutral-950' 
                           : 'bg-white/10 border border-white/20 text-white/90'
                       } rounded-2xl px-4 py-3 shadow-lg`}>
                         <p className="text-sm whitespace-pre-line leading-relaxed">{msg.content}</p>
@@ -218,8 +218,8 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
                     <div className="flex justify-start">
                       <div className="bg-white/10 border border-white/20 rounded-2xl px-4 py-3">
                         <div className="flex gap-2">
-                          <div className="w-2 h-2 bg-purple-400 rounded-full animate-bounce"></div>
-                          <div className="w-2 h-2 bg-pink-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                          <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce"></div>
+                          <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
                           <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
                         </div>
                       </div>
@@ -229,7 +229,7 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
                 </div>
 
                 {/* Input */}
-                <div className="p-4 border-t border-white/20 bg-gradient-to-r from-purple-600/10 to-pink-600/10">
+                <div className="p-4 border-t border-white/20 bg-white/[0.04]">
                   <div className="flex gap-3">
                     <input
                       type="text"
@@ -243,15 +243,14 @@ export function ChatWithMap({ onMapCommand, simulationRunning }: ChatWithMapProp
                       }}
                       placeholder="Ask me to change the map..."
                       disabled={loading}
-                      className="flex-1 px-4 py-3 bg-black/60 border border-white/20 rounded-xl text-white placeholder-white/40 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all"
+                      className="flex-1 px-4 py-3 bg-black/60 border border-white/20 rounded-xl text-white placeholder-white/40 focus:ring-2 focus:ring-white/50 focus:border-neutral-400 transition-all"
                     />
                     <button
                       onClick={handleSend}
                       disabled={!input.trim() || loading}
                       className="group relative"
                     >
-                      <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl blur-lg opacity-75 group-hover:opacity-100 transition"></div>
-                      <div className="relative bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-3 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed">
+                      <div className="relative bg-white text-neutral-950 px-6 py-3 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed">
                         <Send className="w-5 h-5 text-white" />
                       </div>
                     </button>
