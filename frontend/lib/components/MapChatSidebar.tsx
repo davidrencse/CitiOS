@@ -172,13 +172,13 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
   return (
     <div className="absolute left-0 top-0 bottom-0 w-[400px] z-30 flex flex-col">
       <div className="relative h-full">
-        <div className="absolute -inset-0.5 bg-gradient-to-b from-purple-600 via-pink-600 to-blue-600 blur-xl opacity-50"></div>
+        <div className="absolute -inset-0.5 bg-white text-neutral-950 blur-xl opacity-50"></div>
         <div className="relative h-full bg-black/95 backdrop-blur-3xl border-r-2 border-white/20 flex flex-col shadow-2xl">
           
           {/* Header */}
-          <div className="px-6 py-5 bg-gradient-to-r from-purple-600/30 to-pink-600/30 border-b border-white/20">
+          <div className="px-6 py-5 bg-white/[0.04] border-b border-white/20">
             <div className="flex items-center gap-3 mb-2">
-              <Sparkles className="w-7 h-7 text-purple-400 animate-pulse" />
+              <Sparkles className="w-7 h-7 text-neutral-300 animate-pulse" />
               <div>
                 <h3 className="text-white font-black text-2xl">Map AI</h3>
                 <p className="text-white/60 text-xs">Command anything, I'll visualize it</p>
@@ -220,7 +220,7 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
               >
                 <div className={`max-w-[90%] ${
                   msg.role === 'user' 
-                    ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white' 
+                    ? 'bg-white text-neutral-950' 
                     : 'bg-white/10 border border-white/20 text-white/90'
                 } rounded-2xl px-4 py-3 shadow-lg`}>
                   <p className="text-sm whitespace-pre-line leading-relaxed">{msg.content}</p>
@@ -239,8 +239,8 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
               <div className="flex justify-start">
                 <div className="bg-white/10 border border-white/20 rounded-2xl px-4 py-3">
                   <div className="flex gap-2">
-                    <div className="w-2 h-2 bg-purple-400 rounded-full animate-bounce"></div>
-                    <div className="w-2 h-2 bg-pink-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                    <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce"></div>
+                    <div className="w-2 h-2 bg-neutral-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
                     <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
                   </div>
                 </div>
@@ -250,7 +250,7 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
           </div>
 
           {/* Input */}
-          <div className="p-4 border-t border-white/20 bg-gradient-to-r from-purple-600/10 to-pink-600/10">
+          <div className="p-4 border-t border-white/20 bg-white/[0.04]">
             <div className="flex gap-2">
               <input
                 type="text"
@@ -259,15 +259,14 @@ export function MapChatSidebar({ onMapCommand }: MapChatSidebarProps) {
                 onKeyPress={(e) => e.key === 'Enter' && handleSend()}
                 placeholder="Command the map..."
                 disabled={loading}
-                className="flex-1 px-4 py-3 bg-black/60 border border-white/20 rounded-xl text-white placeholder-white/40 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all text-sm"
+                className="flex-1 px-4 py-3 bg-black/60 border border-white/20 rounded-xl text-white placeholder-white/40 focus:ring-2 focus:ring-white/50 focus:border-neutral-400 transition-all text-sm"
               />
               <button
                 onClick={handleSend}
                 disabled={!input.trim() || loading}
                 className="group relative"
               >
-                <div className="absolute -inset-0.5 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl blur-lg opacity-75 group-hover:opacity-100 transition"></div>
-                <div className="relative bg-gradient-to-r from-purple-600 to-pink-600 px-4 py-3 rounded-xl disabled:opacity-50">
+                <div className="relative bg-white text-neutral-950 px-4 py-3 rounded-xl disabled:opacity-50">
                   <Send className="w-5 h-5 text-white" />
                 </div>
               </button>
