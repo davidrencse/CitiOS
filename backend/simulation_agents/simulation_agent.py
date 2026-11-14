@@ -384,7 +384,7 @@ def simulate_policy_impact_stream(
 
     # Generate final summary using Gemini with full context
     print("\n🤖 Generating final simulation summary...")
-    model = genai.GenerativeModel("gemini-2.0-flash-exp")
+    model = genai.GenerativeModel("gemini-3.5-flash-lite")
     
     # Adjust summary detail level based on granularity
     detail_level = "detailed, specific" if granularity == "Micro" else "high-level, strategic"
