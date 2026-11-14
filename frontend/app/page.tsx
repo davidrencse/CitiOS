@@ -1,8 +1,7 @@
 'use client';
 
-import { HomePage } from '../lib/pages/HomePage';
+import { SimulationsPage } from '../lib/pages/SimulationsPage';
 
 export default function Page() {
-  return <HomePage />;
+  return <SimulationsPage />;
 }
-
