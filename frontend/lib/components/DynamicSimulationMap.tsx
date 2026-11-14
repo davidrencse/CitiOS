@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
-import { Activity, Layers } from 'lucide-react';
+import { Activity, Layers, Box, Circle, Hammer } from 'lucide-react';
 import 'mapbox-gl/dist/mapbox-gl.css';
+import { createThreeImpactLayer, pointsFromLayers } from './threeImpactLayer';
 
-const MAPBOX_TOKEN = 'pk.eyJ1Ijoic3RldmVkdXN0eSIsImEiOiJjbWd4am05Z2IxZXhyMmtwdTg1cnU4cmYxIn0.zpfFRf-6xH6ivorwg_ZJ3w';
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 
 interface DynamicSimulationMapProps {
   city: string;
@@ -19,6 +20,7 @@ interface DynamicSimulationMapProps {
 }
 
 export function DynamicSimulationMap({ city, simulationData, messages, simulationId, is3D: externalIs3D, onToggle3D, mapVisualization }: DynamicSimulationMapProps) {
+  const threeLayer = useRef<ReturnType<typeof createThreeImpactLayer> | null>(null);
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -46,9 +48,9 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
         container: mapContainer.current,
         style: 'mapbox://styles/mapbox/dark-v11',  // DARK - Full control over buildings!
         center: [-122.4194, 37.7749],
-        zoom: 15,
-        pitch: 70,
-        bearing: -17,
+        zoom: 13.4,
+        pitch: 20,
+        bearing: 0,
         antialias: true,
       });
 
@@ -72,6 +74,19 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
 
       if (!map.current) return;
 
+      // Atmosphere: depth fog + horizon blend (WebGL)
+      map.current.setFog({
+        range: [0.8, 9],
+        color: '#0b0b0c',
+        'high-color': '#1c1c1f',
+        'horizon-blend': 0.08,
+        'space-color': '#050505',
+        'star-intensity': 0,
+      } as any);
+
+      // Directional light so extrusions read as volumes
+      map.current.setLight({ anchor: 'map', color: '#ffffff', intensity: 0.35, position: [1.4, 210, 40] } as any);
+
       // Add custom 3D buildings layer that WE CAN CONTROL
       map.current.addLayer({
         'id': '3d-buildings',
@@ -81,7 +96,16 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
         'type': 'fill-extrusion',
         'minzoom': 14,
         'paint': {
-          'fill-extrusion-color': '#aaa',
+          // Taller buildings lighter: reads skyline depth in monochrome
+          'fill-extrusion-color': [
+            'interpolate', ['linear'], ['get', 'height'],
+            0, '#2a2a2d',
+            60, '#55555a',
+            150, '#8a8a90',
+            300, '#c8c8cc'
+          ],
+          'fill-extrusion-ambient-occlusion-intensity': 0.4,
+          'fill-extrusion-ambient-occlusion-radius': 4,
           'fill-extrusion-height': [
             'interpolate',
             ['linear'],
@@ -98,9 +122,23 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
             15.05,
             ['get', 'min_height']
           ],
-          'fill-extrusion-opacity': 0.8,
+          'fill-extrusion-opacity': 0.92,
           'fill-extrusion-vertical-gradient': true
         }
+      });
+
+      // three.js impact beacons share the map's WebGL context + depth buffer
+      threeLayer.current = createThreeImpactLayer();
+      map.current.addLayer(threeLayer.current.layer);
+
+      // Intro: settle from overhead into the 3D working view
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      map.current.easeTo({
+        zoom: 15,
+        pitch: 62,
+        bearing: -20,
+        duration: reduce ? 0 : 3200,
+        easing: (t) => 1 - Math.pow(1 - t, 3),
       });
     });
 
@@ -720,6 +758,12 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
     });
   }, [mapVisualization, mapLoaded]);
 
+  // Feed policy features to the three.js beacon layer
+  useEffect(() => {
+    if (!mapLoaded || !threeLayer.current) return;
+    threeLayer.current.setPoints(pointsFromLayers(mapVisualization?.layers));
+  }, [mapVisualization, mapLoaded]);
+
   // DYNAMIC SIMULATION EFFECTS
   useEffect(() => {
     if (!map.current || !mapLoaded || !simulationData?.metrics) return;
@@ -1270,10 +1314,10 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
 
   if (!MAPBOX_TOKEN) {
     return (
-      <div className="flex items-center justify-center h-full bg-red-900">
-        <div className="text-center p-8 bg-white rounded-2xl">
+      <div className="flex items-center justify-center h-full bg-neutral-950">
+        <div className="text-center p-8 bg-neutral-900 border border-neutral-700 rounded-lg text-neutral-100">
           <h3 className="text-xl font-bold mb-2">Mapbox Token Required</h3>
-          <p className="text-gray-600">Set VITE_MAPBOX_TOKEN in frontend/.env</p>
+          <p className="text-neutral-400">Set NEXT_PUBLIC_MAPBOX_TOKEN in frontend/.env.local</p>
         </div>
       </div>
     );
@@ -1283,116 +1327,34 @@ export function DynamicSimulationMap({ city, simulationData, messages, simulatio
     <div className="relative w-full h-full">
       <div ref={mapContainer} className="absolute inset-0" style={{ width: '100%', height: '100%' }} />
       
-      {/* COMPACT CONTROLS - Top Right */}
-      <div className="absolute top-6 right-6 z-20 flex gap-3">
-        {/* 3D/2D Toggle - Compact */}
-        <button
-          onClick={toggle3D}
-          className="group relative"
-          title={is3D ? "Switch to 2D" : "Switch to 3D"}
-        >
-          <div className={`absolute -inset-0.5 bg-gradient-to-r ${is3D ? 'from-blue-600 to-cyan-600' : 'from-purple-600 to-pink-600'} rounded-xl blur-lg opacity-75 group-hover:opacity-100 transition`}></div>
-          <div className="relative bg-black/90 backdrop-blur-2xl border border-white/30 rounded-xl px-4 py-3 hover:scale-105 transition-transform shadow-xl">
-            <div className="text-2xl">{is3D ? '🏙️' : '🗺️'}</div>
-          </div>
+      {/* Map tools - top left (Mapbox nav controls own top right) */}
+      <div className="absolute top-4 left-4 z-20 flex gap-2" role="toolbar" aria-label="Map tools">
+        <button onClick={toggle3D} aria-pressed={is3D} className={`inline-flex items-center gap-2 h-9 px-3 rounded-md border text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${is3D ? 'bg-white border-white text-neutral-950 hover:bg-neutral-200' : 'bg-neutral-950/85 border-neutral-700 text-neutral-200 hover:bg-neutral-800 hover:border-neutral-500'}`}>
+          <Box className="w-3.5 h-3.5" /> {is3D ? '3D' : '2D'}
         </button>
-
-        {/* Heatmap Toggle - Compact */}
         {simulationData && (
-          <>
-            <button
-              onClick={() => setShowHeatmap(!showHeatmap)}
-              className="group relative"
-              title={showHeatmap ? "Hide Heatmap" : "Show Heatmap"}
-            >
-              <div className="absolute -inset-0.5 bg-gradient-to-r from-orange-600 to-yellow-600 rounded-xl blur-lg opacity-75 group-hover:opacity-100 transition"></div>
-              <div className="relative bg-black/90 backdrop-blur-2xl border border-white/30 rounded-xl px-4 py-3 hover:scale-105 transition-transform shadow-xl">
-                <div className="text-2xl">{showHeatmap ? '🔥' : '❄️'}</div>
-              </div>
-            </button>
-
-            {/* Style Toggle - Compact */}
-            {showHeatmap && (
-              <button
-                onClick={() => setHeatmapStyle(heatmapStyle === 'concentric' ? 'radius' : 'concentric')}
-                className="group relative"
-                title={heatmapStyle === 'concentric' ? "Switch to Gradient" : "Switch to Circles"}
-              >
-                <div className="absolute -inset-0.5 bg-gradient-to-r from-pink-600 to-purple-600 rounded-xl blur-lg opacity-75 group-hover:opacity-100 transition"></div>
-                <div className="relative bg-black/90 backdrop-blur-2xl border border-white/30 rounded-xl px-4 py-3 hover:scale-105 transition-transform shadow-xl">
-                  <div className="text-2xl">{heatmapStyle === 'concentric' ? '⭕' : '🌊'}</div>
-                </div>
-              </button>
-            )}
-          </>
+          <button onClick={() => setShowHeatmap(!showHeatmap)} aria-pressed={showHeatmap} className={`inline-flex items-center gap-2 h-9 px-3 rounded-md border text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${showHeatmap ? 'bg-white border-white text-neutral-950 hover:bg-neutral-200' : 'bg-neutral-950/85 border-neutral-700 text-neutral-200 hover:bg-neutral-800 hover:border-neutral-500'}`}>
+            <Layers className="w-3.5 h-3.5" /> Impact
+          </button>
         )}
-
-        {/* DEMOLISH BUTTON */}
-        <button
-          onClick={demolishSalesforceTower}
-          className="group relative"
-          title="Demolish Salesforce Tower"
-        >
-          <div className="absolute -inset-0.5 bg-gradient-to-r from-red-600 to-orange-600 rounded-xl blur-lg opacity-75 group-hover:opacity-100 transition animate-pulse"></div>
-          <div className="relative bg-black/90 backdrop-blur-2xl border border-white/30 rounded-xl px-4 py-3 hover:scale-105 transition-transform shadow-xl">
-            <div className="text-2xl">💥</div>
-          </div>
-        </button>
-
-        {/* TEST DEMO BUTTON */}
-        <button
-          onClick={() => {
-            if (!map.current) return;
-            
-            alert('🎬 WATCH ALL BUILDINGS DISAPPEAR!\n\nOver the next 10 seconds:\n• Buildings will fade out\n• Buildings will shrink down\n• All 3D structures will vanish\n\nWatch the map closely!');
-            
-            let opacity = 1;
-            const interval = setInterval(() => {
-              opacity -= 0.1;
-              
-              if (opacity <= 0) {
-                clearInterval(interval);
-                
-                // Explosion effect
-                alert('💥 BOOM! All buildings gone!\n\nRefresh page to restore them.');
-                
-                if (map.current?.getLayer('3d-buildings')) {
-                  map.current.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', 0);
-                  map.current.setPaintProperty('3d-buildings', 'fill-extrusion-height', 0);
-                }
-              } else {
-                if (map.current?.getLayer('3d-buildings')) {
-                  map.current.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', opacity);
-                  map.current.setPaintProperty('3d-buildings', 'fill-extrusion-height', [
-                    'interpolate',
-                    ['linear'],
-                    ['zoom'],
-                    15, 0,
-                    15.05,
-                    ['*', ['get', 'height'], opacity]
-                  ]);
-                }
-              }
-            }, 1000);
-          }}
-          className="group relative"
-          title="TEST: Make ALL buildings disappear"
-        >
-          <div className="absolute -inset-0.5 bg-gradient-to-r from-pink-600 to-purple-600 rounded-xl blur-lg opacity-75 group-hover:opacity-100 transition animate-pulse"></div>
-          <div className="relative bg-black/90 backdrop-blur-2xl border border-white/30 rounded-xl px-4 py-3 hover:scale-105 transition-transform shadow-xl">
-            <div className="text-2xl">🎬</div>
-          </div>
+        {simulationData && showHeatmap && (
+          <button onClick={() => setHeatmapStyle(heatmapStyle === 'concentric' ? 'radius' : 'concentric')} className={`inline-flex items-center gap-2 h-9 px-3 rounded-md border text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 bg-neutral-950/85 border-neutral-700 text-neutral-200 hover:bg-neutral-800 hover:border-neutral-500`}>
+            <Circle className="w-3.5 h-3.5" /> {heatmapStyle === 'concentric' ? 'Rings' : 'Gradient'}
+          </button>
+        )}
+        <button onClick={demolishSalesforceTower} title="Scripted demo: remove Salesforce Tower" className={`inline-flex items-center gap-2 h-9 px-3 rounded-md border text-xs font-medium tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 bg-neutral-950/85 border-red-900 text-red-300 hover:bg-red-950 hover:border-red-700`}>
+          <Hammer className="w-3.5 h-3.5" /> Demolish
         </button>
       </div>
-      
+
       {/* REMOVED LEGEND - DECLUTTERED UI */}
 
       {/* Loading */}
       {!mapLoaded && (
         <div className="absolute inset-0 bg-black flex items-center justify-center">
           <div className="text-center">
-            <div className="w-16 h-16 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-white font-medium">Loading 3D map...</p>
+            <div className="w-8 h-8 border-2 border-neutral-600 border-t-white rounded-full animate-spin mx-auto mb-3"></div>
+            <p className="text-neutral-400 text-sm">Loading map…</p>
           </div>
         </div>
       )}
