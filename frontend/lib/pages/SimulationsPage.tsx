@@ -275,7 +275,13 @@ export function SimulationsPage() {
 
       const data = await response.json();
       if (data.status === 'success' && data.thoughts) {
-        setAgentThoughts(data.thoughts);
+        // Skip the state update (and the full page re-render it causes every
+        // 3s poll) when nothing changed
+        setAgentThoughts(prev =>
+          prev.length === data.thoughts.length && JSON.stringify(prev) === JSON.stringify(data.thoughts)
+            ? prev
+            : data.thoughts
+        );
       }
     } catch (error) {
       console.error('Error fetching thoughts stream:', error);

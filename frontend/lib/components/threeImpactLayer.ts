@@ -63,7 +63,7 @@ export function createThreeImpactLayer(id = 'three-impact') {
   const group = new THREE.Group();
   scene.add(group);
 
-  let origin = mapboxgl.MercatorCoordinate.fromLngLat([-122.4194, 37.7749], 0);
+  let origin = mapboxgl.MercatorCoordinate.fromLngLat([-73.9857, 40.7484], 0);
   let scale = origin.meterInMercatorCoordinateUnits();
   const clock = new THREE.Clock();
   const reduceMotion =

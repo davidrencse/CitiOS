@@ -16,58 +16,58 @@ export function DetailedAnalysisConsole({ simulationData, onZoomTo }: DetailedAn
   const detailedImpacts = [
     {
       policyAction: "Action 1: Upzone High-Opportunity Areas",
-      location: "Mission District, near 16th St BART",
-      coordinates: { lng: -122.4194, lat: 37.7649, zoom: 17 },
+      location: "East Harlem, near 125th St Station",
+      coordinates: { lng: -73.9376, lat: 40.8044, zoom: 17 },
       impact: "+18.5% Housing Affordability",
       why: "Allowing 6-story buildings near transit creates 2,500 new affordable units",
       affected: [
-        { type: "Building", name: "16th & Mission Block", change: "+450 units", status: "positive" },
-        { type: "Building", name: "Valencia Corridor", change: "+380 units", status: "positive" },
-        { type: "Street", name: "16th Street", change: "-12% parking spaces", status: "negative" },
-        { type: "Transit", name: "BART Station", change: "+35% ridership", status: "positive" }
+        { type: "Building", name: "125th & Lexington Block", change: "+450 units", status: "positive" },
+        { type: "Building", name: "Third Avenue Corridor", change: "+380 units", status: "positive" },
+        { type: "Street", name: "125th Street", change: "-12% parking spaces", status: "negative" },
+        { type: "Transit", name: "125th St Subway (4/5/6)", change: "+35% ridership", status: "positive" }
       ],
-      bottleneck: "Parking removal on 16th Street causes local business concern",
+      bottleneck: "Parking removal on 125th Street causes local business concern",
       publicReaction: "Mixed: 67% support, 33% concerned about parking"
     },
     {
       policyAction: "Action 2: Developer Inclusionary Requirements",
-      location: "SOMA District, 3rd & King",
-      coordinates: { lng: -122.3926, lat: 37.7765, zoom: 17 },
+      location: "Hudson Yards, 34th & 10th",
+      coordinates: { lng: -74.0014, lat: 40.7560, zoom: 17 },
       impact: "+12.3% Traffic Flow",
       why: "New mixed-use development reduces commute distances by 2.5 miles average",
       affected: [
-        { type: "Building", name: "Oracle Park Adjacent", change: "+600 units", status: "positive" },
-        { type: "Road", name: "King Street", change: "-18% congestion", status: "positive" },
-        { type: "Road", name: "3rd Street", change: "-22% congestion", status: "positive" },
-        { type: "Transit", name: "Caltrain Station", change: "+28% usage", status: "positive" }
+        { type: "Building", name: "Hudson Yards Adjacent", change: "+600 units", status: "positive" },
+        { type: "Road", name: "34th Street", change: "-18% congestion", status: "positive" },
+        { type: "Road", name: "10th Avenue", change: "-22% congestion", status: "positive" },
+        { type: "Transit", name: "Penn Station", change: "+28% usage", status: "positive" }
       ],
-      bottleneck: "King Street at 4th St intersection (current bottleneck removed)",
+      bottleneck: "34th Street at 8th Ave intersection (current bottleneck removed)",
       publicReaction: "Strong support: 82% positive, reduced commute times"
     },
     {
       policyAction: "Action 3: Public Land Development",
-      location: "Treasure Island",
-      coordinates: { lng: -122.3716, lat: 37.8267, zoom: 15 },
+      location: "Roosevelt Island",
+      coordinates: { lng: -73.9510, lat: 40.7614, zoom: 15 },
       impact: "+15.7% Air Quality",
       why: "Transit-first development reduces vehicle miles traveled by 15%",
       affected: [
-        { type: "Building", name: "Treasure Island West", change: "+800 units", status: "positive" },
-        { type: "Transit", name: "New Ferry Terminal", change: "NEW", status: "positive" },
-        { type: "Road", name: "Treasure Island Road", change: "Widened 2 lanes", status: "neutral" },
-        { type: "Environment", name: "Bay Bridge", change: "-12% traffic", status: "positive" }
+        { type: "Building", name: "Roosevelt Island West", change: "+800 units", status: "positive" },
+        { type: "Transit", name: "New NYC Ferry Landing", change: "NEW", status: "positive" },
+        { type: "Road", name: "Main Street", change: "Widened 2 lanes", status: "neutral" },
+        { type: "Environment", name: "Queensboro Bridge", change: "-12% traffic", status: "positive" }
       ],
-      bottleneck: "Bay Bridge congestion reduced but not eliminated",
+      bottleneck: "Queensboro Bridge congestion reduced but not eliminated",
       publicReaction: "Very positive: 88% support, island finally developed"
     },
     {
       policyAction: "Action 4: Tenant Protection & Rent Stabilization",
-      location: "City-wide, concentrated in Tenderloin",
-      coordinates: { lng: -122.4133, lat: 37.7849, zoom: 16 },
+      location: "City-wide, concentrated in the South Bronx",
+      coordinates: { lng: -73.9196, lat: 40.8248, zoom: 16 },
       impact: "+8.2% Housing Stability",
       why: "3% rent cap prevents displacement of 4,500 households",
       affected: [
-        { type: "Neighborhood", name: "Tenderloin", change: "-45% evictions", status: "positive" },
-        { type: "Neighborhood", name: "Mission", change: "-38% evictions", status: "positive" },
+        { type: "Neighborhood", name: "Mott Haven", change: "-45% evictions", status: "positive" },
+        { type: "Neighborhood", name: "East Harlem", change: "-38% evictions", status: "positive" },
         { type: "Building", name: "SRO Hotels", change: "Preserved 2,200 units", status: "positive" },
         { type: "Economic", name: "Landlord Revenue", change: "-$50M/year", status: "negative" }
       ],
@@ -76,17 +76,17 @@ export function DetailedAnalysisConsole({ simulationData, onZoomTo }: DetailedAn
     },
     {
       policyAction: "Action 5: Employer Housing Impact Fee",
-      location: "Financial District & South Beach",
-      coordinates: { lng: -122.3965, lat: 37.7893, zoom: 16 },
+      location: "Midtown & Financial District",
+      coordinates: { lng: -73.9787, lat: 40.7527, zoom: 16 },
       impact: "+22.1% Funding for Housing",
       why: "$100M annually from large employers funds 1,000 units/year",
       affected: [
-        { type: "Building", name: "Salesforce Tower", change: "$2.5M/year fee", status: "neutral" },
-        { type: "Building", name: "Meta Offices", change: "$1.8M/year fee", status: "neutral" },
+        { type: "Building", name: "One Vanderbilt", change: "$2.5M/year fee", status: "neutral" },
+        { type: "Building", name: "Google Chelsea Offices", change: "$1.8M/year fee", status: "neutral" },
         { type: "Funding", name: "Housing Trust Fund", change: "+$100M/year", status: "positive" },
         { type: "Economic", name: "Job Growth", change: "-2% (marginal)", status: "negative" }
       ],
-      bottleneck: "Some employers threaten to relocate to Oakland/San Jose",
+      bottleneck: "Some employers threaten to relocate to Jersey City/Stamford",
       publicReaction: "Public support: 78%, Business opposition: 55%"
     }
   ];

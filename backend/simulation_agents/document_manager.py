@@ -192,12 +192,28 @@ def get_all_context() -> str:
 
 
 def refresh_all():
-    """Force refresh all documents and clear cache."""
-    global _uploaded_files, _parsed_context
+    """Reload documents; keep parsed context for files that haven't changed."""
+    _uploaded_files.clear()
+    for name in list(_parsed_context):
+        if _parsed_context[name]["mtime"] != _file_mtime(name):
+            del _parsed_context[name]
+    print("🔄 Reloaded documents (kept parsed context for unchanged files)")
+    return upload_documents_to_gemini(force_refresh=True)
+
+
+def clear_documents():
+    """Delete all documents on disk and wipe every in-memory cache (session reset)."""
+    removed = []
+    documents_dir = get_documents_dir()
+    if documents_dir.exists():
+        for file_path in documents_dir.glob("*"):
+            if file_path.is_file():
+                file_path.unlink()
+                removed.append(file_path.name)
     _uploaded_files.clear()
     _parsed_context.clear()
-    print("🔄 Cleared all caches")
-    return upload_documents_to_gemini(force_refresh=True)
+    print(f"🧹 Cleared {len(removed)} document(s) and all document caches")
+    return removed
 
 
 def get_document_stats() -> dict:

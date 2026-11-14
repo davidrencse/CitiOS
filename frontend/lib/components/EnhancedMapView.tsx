@@ -24,7 +24,7 @@ export function EnhancedMapView({ city, layers, simulationData }: EnhancedMapVie
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
       style: 'mapbox://styles/mapbox/standard',  // STANDARD - BEST 3D BUILDINGS!
-      center: [-122.4194, 37.7749], // SF default
+      center: [-73.9857, 40.7484], // Midtown Manhattan, NYC default
       zoom: 16,  // Closer for better building detail
       pitch: 70,  // Steeper angle to see buildings better
       bearing: -17,
