@@ -43,7 +43,7 @@ def determine_relevant_indicators(policy_analysis: Dict[str, Any]) -> Dict[str, 
     """
     try:
         model = genai.GenerativeModel(
-            "models/gemini-2.0-flash-exp",
+            "models/gemini-3.5-flash-lite",
             generation_config={
                 "response_mime_type": "application/json",
                 "temperature": 0.1

@@ -36,7 +36,7 @@ def parse_documents():
     print(f"{'='*60}\n")
 
     results = []
-    model = genai.GenerativeModel("models/gemini-2.0-flash")
+    model = genai.GenerativeModel("models/gemini-3.5-flash-lite")
 
     for uploaded_file in uploaded_files:
         file_name = Path(uploaded_file.name).name

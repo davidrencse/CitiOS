@@ -141,7 +141,7 @@ def chat_with_agent(
         print(f"✓ Created new chat session: {session_id} for agent: {agent_name}")
     
     # Create model
-    model = genai.GenerativeModel("models/gemini-2.0-flash")
+    model = genai.GenerativeModel("models/gemini-3.5-flash-lite")
     
     # Build system prompt with agent persona and document context
     system_prompt = f"""You are {agent_name}.
