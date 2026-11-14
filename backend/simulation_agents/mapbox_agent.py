@@ -13,6 +13,7 @@ Key Features:
 
 import os
 import json
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, Any, List
 from . import llm as genai
 from dotenv import load_dotenv
@@ -315,7 +316,7 @@ def generate_all_map_layers(
     # 2. CONSTRUCTION MARKERS (For housing/development policies)
     if indicators.get("construction_markers", False):
         try:
-            housing_units = policy_analysis.get("key_metrics", {}).get("housing_units", 100)
+            housing_units = policy_analysis.get("key_metrics", {}).get("housing_units") or 100
             units_per_site = max(50, housing_units // len(geocoded_locations)) if geocoded_locations else 100
 
             construction_data = mapbox_mcp.create_construction_markers(
@@ -562,8 +563,8 @@ def generate_map_visualization(policy_data: Dict[str, Any] = None, city: str = N
     Returns:
         {
             "status": "success" | "error",
-            "city": "San Francisco",
-            "center": [-122.4194, 37.7749],
+            "city": "New York City",
+            "center": [-73.9857, 40.7484],
             "zoom": 13,
             "bbox": [min_lng, min_lat, max_lng, max_lat],
             "layers": {
@@ -574,7 +575,7 @@ def generate_map_visualization(policy_data: Dict[str, Any] = None, city: str = N
             "metadata": {
                 "indicators_generated": 12,
                 "policy_type": "housing_zoning",
-                "affected_areas": ["Mission District", "SOMA"],
+                "affected_areas": ["East Harlem", "Hudson Yards"],
                 "total_features": 250
             }
         }
@@ -608,6 +609,19 @@ def generate_map_visualization(policy_data: Dict[str, Any] = None, city: str = N
 
             policy_data = policy_result["analysis"]
 
+        # Serve from cache: geocoding + indicator selection + layer generation is expensive
+        # (the caller's city only matters when the policy itself names none)
+        cache_probe = {**policy_data, "__city": "" if policy_data.get("target_city") else (city or "")}
+        cached = get_cached_map_visualization(cache_probe)
+        if cached:
+            return cached
+
+        # Indicator selection is an LLM call that needs nothing from geocoding,
+        # so it runs alongside it
+        indicator_pool = ThreadPoolExecutor(max_workers=1)
+        indicators_future = indicator_pool.submit(determine_relevant_indicators, policy_data)
+        indicator_pool.shutdown(wait=False)
+
         print(f" Policy data loaded: {policy_data.get('policy_intent', 'N/A')[:60]}...")
 
         # 2. Extract geographic data
@@ -620,7 +634,7 @@ def generate_map_visualization(policy_data: Dict[str, Any] = None, city: str = N
         geocoded_locations = mapbox_mcp.geocode_multiple_locations(geo_data["locations"])
 
         # Drop matches that landed far from the target city (~50 km)
-        city_geo = mapbox_mcp.geocode_location(geo_data["target_city"])
+        city_geo = geocoded_locations.get(geo_data["target_city"]) or mapbox_mcp.geocode_location(geo_data["target_city"])
         if city_geo:
             cx, cy = city_geo["coordinates"]
             nearby = {
@@ -640,7 +654,7 @@ def generate_map_visualization(policy_data: Dict[str, Any] = None, city: str = N
 
         # 4. Determine relevant indicators
         print("\n🌍 Determining relevant map indicators...")
-        indicators = determine_relevant_indicators(policy_data)
+        indicators = indicators_future.result()
         selected_count = sum(indicators.values())
         print(f" Selected {selected_count} indicators to generate")
 
@@ -688,6 +702,8 @@ def generate_map_visualization(policy_data: Dict[str, Any] = None, city: str = N
             message=f"Map generation complete: {len(layers)} layers, {total_features} features",
             metadata=result["metadata"]
         )
+
+        cache_map_visualization(cache_probe, result)
 
         return result
 

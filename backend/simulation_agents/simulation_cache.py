@@ -108,7 +108,7 @@ if __name__ == "__main__":
     
     # Save state
     save_simulation_state("test_session", {
-        "city": "San Francisco",
+        "city": "New York City",
         "policy_doc": "test.pdf",
         "metrics": {"population": 1000000}
     })

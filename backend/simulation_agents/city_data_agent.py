@@ -23,6 +23,9 @@ genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 PARALLEL_API_KEY = os.getenv("PARALLEL_API_KEY")
 PARALLEL_API_URL = "https://api.parallel.ai/v1beta/search"
 
+NUMBER_KEYS = ("population_number", "housing_number", "traffic_percentage", "gdp_percentage")
+DEFAULT_CITY = "New York City"
+
 
 def search_parallel(query: str, max_results: int = 10) -> Dict[str, Any]:
     """
@@ -127,6 +130,10 @@ def collect_city_data(city: str) -> Dict[str, Any]:
         "gdp_growth": None,
         "raw_sources": []
     }
+
+    if not PARALLEL_API_KEY:
+        print("  ⚠️  PARALLEL_API_KEY not set - skipping web search")
+        return data
 
     # Search queries for each metric
     queries = {
@@ -466,6 +473,46 @@ def synthesize_city_data(raw_data: Dict[str, Any]) -> str:
     return response.text
 
 
+def estimate_city_profile(city: str) -> Dict[str, Any]:
+    """
+    Fallback when web search is unavailable or incomplete: the model's own
+    best-known figures. These are estimates from training data, not live data.
+
+    Returns:
+        Dict with the four numbers plus a short markdown "report" ({} on failure)
+    """
+    model = genai.GenerativeModel(
+        generation_config={"response_mime_type": "application/json", "temperature": 0.1}
+    )
+
+    prompt = f"""Give your best-known, most recent figures for {city} (the city proper, not the metro area).
+
+Return VALID JSON with this EXACT structure:
+{{
+  "population_number": <integer, residents>,
+  "housing_number": <integer, total housing units>,
+  "traffic_percentage": <float 0-100, typical congestion level: extra travel time versus free flow>,
+  "gdp_percentage": <float, most recent annual real GDP growth rate in percent>,
+  "report": "<markdown with four short bullet sections (Population, Housing Units, Traffic Flow, GDP Growth); give each figure with the year it refers to>"
+}}
+
+Never return null for a number: give your best estimate."""
+
+    try:
+        data = json.loads(model.generate_content(prompt).text)
+    except Exception as e:
+        print(f"  ✗ City estimate failed: {e}")
+        return {}
+
+    profile = {"report": data.get("report")}
+    for key, cast in zip(NUMBER_KEYS, (int, int, float, float)):
+        try:
+            profile[key] = cast(data[key])
+        except (KeyError, TypeError, ValueError):
+            profile[key] = None
+    return profile
+
+
 def city_data_agent_stream(city: str = None, document_context: str = None) -> Generator[str, None, None]:
     """
     Streaming version of city data agent - yields progress updates
@@ -479,13 +526,13 @@ def city_data_agent_stream(city: str = None, document_context: str = None) -> Ge
     """
     try:
         # Step 1: Determine city (parser already did the extraction)
-        if not city and document_context:
-            yield f"📄 Using parsed document context...\n\n"
-            city = extract_city_from_parsed_context(document_context)
+        if not city:
+            if document_context:
+                yield f"📄 Using parsed document context...\n\n"
+                city = extract_city_from_parsed_context(document_context)
+            else:
+                city = DEFAULT_CITY
             yield f"✅ City identified: **{city}**\n\n"
-        elif not city:
-            yield "❌ Error: No city provided and no document context available\n"
-            return
 
         # Step 2: Collect data
         yield f"🔍 Collecting data for {city}...\n\n"
@@ -495,7 +542,10 @@ def city_data_agent_stream(city: str = None, document_context: str = None) -> Ge
 
         # Step 3: Synthesize
         yield f"🤖 Synthesizing city data report...\n\n"
-        report = synthesize_city_data(raw_data)
+        if raw_data["raw_sources"]:
+            report = synthesize_city_data(raw_data)
+        else:
+            report = estimate_city_profile(city).get("report") or "No city data available."
 
         # Step 4: Stream the final report
         yield "---\n\n"
@@ -521,15 +571,8 @@ def collect_city_data_sync(city: str = None, document_context: str = None) -> Di
     """
     try:
         # Step 1: Determine city (parser already did the extraction)
-        if not city and document_context:
-            city = extract_city_from_parsed_context(document_context)
-        elif not city:
-            return {
-                "status": "error",
-                "message": "No city provided and no document context available",
-                "city": None,
-                "report": None
-            }
+        if not city:
+            city = extract_city_from_parsed_context(document_context) if document_context else DEFAULT_CITY
 
         # Serve from cache when possible (24h TTL)
         cached = get_cached_city_data(city)
@@ -538,21 +581,42 @@ def collect_city_data_sync(city: str = None, document_context: str = None) -> Di
 
         # Step 2: Collect data
         raw_data = collect_city_data(city)
+        numbers = dict.fromkeys(NUMBER_KEYS)
+        report = None
+        source = "web_search"
 
-        # Steps 3+4 are independent LLM calls - run them concurrently
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            numbers_future = pool.submit(extract_numbers_with_llm, raw_data)
-            report_future = pool.submit(synthesize_city_data, raw_data)
+        if raw_data["raw_sources"]:
+            # Steps 3+4 are independent LLM calls - run them concurrently
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                numbers_future = pool.submit(extract_numbers_with_llm, raw_data)
+                report_future = pool.submit(synthesize_city_data, raw_data)
+            numbers = numbers_future.result()
+            try:
+                report = report_future.result()
+            except Exception as e:
+                print(f"  ✗ Report synthesis failed: {e}")
+
+        # Whatever search could not answer comes from the model's own knowledge
+        if any(numbers.get(key) is None for key in NUMBER_KEYS):
+            estimate = estimate_city_profile(city)
+            for key in NUMBER_KEYS:
+                if numbers.get(key) is None:
+                    numbers[key] = estimate.get(key)
+            source = "mixed" if raw_data["raw_sources"] else "model_estimate"
+            report = report or estimate.get("report")
 
         result = {
             "status": "success",
             "city": city,
-            "report": report_future.result(),
-            "numbers": numbers_future.result(),  # Simple numbers for frontend - NO PARSING NEEDED
+            "report": report,
+            "numbers": numbers,  # Simple numbers for frontend - NO PARSING NEEDED
+            "source": source,  # "web_search" | "model_estimate" | "mixed"
             "raw_data": raw_data
         }
 
-        cache_city_data(city, result)
+        # Don't pin a total failure in the cache for 24h
+        if any(value is not None for value in numbers.values()):
+            cache_city_data(city, result)
         return result
 
     except Exception as e:
@@ -566,8 +630,8 @@ def collect_city_data_sync(city: str = None, document_context: str = None) -> Di
 
 # For testing
 if __name__ == "__main__":
-    # Test with San Francisco
-    print("Testing City Data Agent with San Francisco...")
+    # Test with New York City
+    print("Testing City Data Agent with New York City...")
 
-    for chunk in city_data_agent_stream(city="San Francisco"):
+    for chunk in city_data_agent_stream(city="New York City"):
         print(chunk, end="", flush=True)

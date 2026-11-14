@@ -6,6 +6,7 @@ Stores parsed context back in document_manager for other agents to use.
 """
 
 import os
+import threading
 from . import llm as genai
 from pathlib import Path
 from dotenv import load_dotenv
@@ -18,13 +19,24 @@ API_KEY = os.getenv("GOOGLE_API_KEY")
 genai.configure(api_key=API_KEY)
 
 
+_parse_lock = threading.Lock()
+
+
 def parse_documents():
     """
     Parse all documents using Gemini and store structured results.
 
+    Serialized: a caller arriving mid-parse waits, then finds the documents
+    already parsed instead of paying for the same LLM call twice.
+
     Returns:
         Structured summary of all documents
     """
+    with _parse_lock:
+        return _parse_documents()
+
+
+def _parse_documents():
     # Get uploaded files from document manager (no duplicate uploads!)
     uploaded_files = upload_documents_to_gemini()
 

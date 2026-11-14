@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import BackgroundTasks, FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -49,36 +49,42 @@ def read_root():
     return {"message": "Urban Planning Simulation API", "status": "running"}
 
 
+# Sync endpoints on purpose: FastAPI runs them in worker threads, so slow
+# document and LLM work cannot freeze the event loop for every other request.
 @app.post("/upload")
-async def upload_document(file: UploadFile = File(...)):
+def upload_document(background_tasks: BackgroundTasks, file: UploadFile = File(...)):
     """Upload a document to the documents folder."""
+    # Client-supplied name: keep the last component only, so it cannot leave the folder
+    filename = Path(file.filename or "").name
+    if not filename:
+        raise HTTPException(status_code=400, detail="Missing file name")
+
     try:
-        file_path = DOCUMENTS_DIR / file.filename
+        file_path = DOCUMENTS_DIR / filename
         with file_path.open("wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        # Refresh document context and run parser
+        # Read the document text now, so analysis can start the moment we return
         refresh_documents()
-
-        # Auto-run parser to extract structured data
-        print(f"🔄 Auto-running parser for uploaded file: {file.filename}")
-        parse_result = orchestrate(action="parse")
-        print(f"✅ Parser completed for {file.filename}")
-
-        return {
-            "status": "success",
-            "message": f"File '{file.filename}' uploaded and parsed successfully",
-            "filename": file.filename,
-            "path": str(file_path),
-            "parsed": True
-        }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error uploading file: {str(e)}")
+
+    # The parsed summary only feeds chat; build it after responding instead of
+    # making the upload wait on an LLM call.
+    background_tasks.add_task(orchestrate, action="parse")
+
+    return {
+        "status": "success",
+        "message": f"File '{filename}' uploaded; parsing in background",
+        "filename": filename,
+        "path": str(file_path),
+        "parsed": False
+    }
 
 
 @app.get("/orchestrate")
 @app.post("/orchestrate")
-async def run_orchestrate(request: OrchestrationRequest = None):
+def run_orchestrate(request: OrchestrationRequest = None):
     """
     Main orchestration endpoint. ALL actions go through here.
 
@@ -223,7 +229,7 @@ async def run_orchestrate(request: OrchestrationRequest = None):
 
         else:
             # Other actions return dict
-            result = orchestrate(action=request.action)
+            result = orchestrate(action=request.action, city=request.city or None)
             return result
 
     except Exception as e:
@@ -242,6 +248,29 @@ def list_documents():
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error listing documents: {str(e)}")
+
+
+@app.delete("/documents")
+def reset_session():
+    """Session reset: delete all uploaded documents and clear every cache."""
+    try:
+        from simulation_agents.document_manager import clear_documents
+        from simulation_agents.data_cache import clear_all_caches
+        from simulation_agents import simple_chat_agent
+        from simulation_agents.thoughts_stream_agent import get_thoughts_stream
+
+        removed = clear_documents()
+        clear_all_caches()
+        simple_chat_agent.chat_histories.clear()
+        get_thoughts_stream().clear_thoughts()
+
+        return {
+            "status": "success",
+            "message": f"Session reset: removed {len(removed)} document(s), cleared all caches",
+            "removed": removed
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error resetting session: {str(e)}")
 
 
 # ==================== CUSTOM AGENTS API ====================
@@ -382,27 +411,20 @@ def get_policy_metrics():
     """
     try:
         from simulation_agents.policy_analysis_agent import analyze_policy_document_sync
-        from simulation_agents.data_cache import get_cached_policy_analysis
-        
-        # Try to get cached policy analysis first
-        cached_analysis = get_cached_policy_analysis()
-        
-        if not cached_analysis:
-            # No cache, analyze documents
-            result = analyze_policy_document_sync()
-            
-            if result["status"] != "success" or not result.get("analysis"):
-                return {
-                    "status": "no_documents",
-                    "message": "No policy documents uploaded",
-                    "has_data": False,
-                    "metrics": None
-                }
-            
-            analysis = result["analysis"]
-        else:
-            analysis = cached_analysis.get("analysis", {})
-        
+
+        # Cached internally by the policy analysis agent
+        result = analyze_policy_document_sync()
+
+        if result["status"] != "success" or not result.get("analysis"):
+            return {
+                "status": "no_documents",
+                "message": "No policy documents uploaded",
+                "has_data": False,
+                "metrics": None
+            }
+
+        analysis = result["analysis"]
+
         # Transform policy analysis to analytics format
         key_metrics = analysis.get("key_metrics", {})
         
